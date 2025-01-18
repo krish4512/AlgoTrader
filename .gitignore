@@ -1,0 +1,47 @@
+# Project files
+config/secrets.json
+data/logs/
+data/historical_data/
+
+# Python bytecode files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+
+# Virtual environment directory
+venv/
+ENV/
+env/
+.venv/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# IDE settings (e.g., VSCode, PyCharm)
+.vscode/
+.idea/
+
+# MyPy
+.mypy_cache/
+
+# coverage reports
+.coverage
+.coverage.*
+
+# build directories
+build/
+dist/
+*.egg-info/
+
+# Alpaca-related files (API keys, config, etc.)
+config.py
+secrets.json
+
+# Logs
+*.log
+
+# Temporary files
+*.swp
+*~
