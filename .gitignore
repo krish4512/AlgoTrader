@@ -45,3 +45,4 @@ secrets.json
 # Temporary files
 *.swp
 *~
+data/latest.json

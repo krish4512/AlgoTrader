@@ -5,6 +5,7 @@ import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 import json
+from datetime import datetime
 from data_fetcher import DataFetcher
 from trader import Trader
 from logger import setup_logger
@@ -26,7 +27,7 @@ def main():
 
     # Example action
     account_info = fetcher.get_account_info()
-    logger.info(f"Account Info: {account_info}")
+    logger.info(f"Account: status={account_info.status} cash={account_info.cash} equity={account_info.equity}")
 
     # Buy 1 stock from AAPL as an example
     trader.buy_stock('AAPL', 1)
@@ -34,7 +35,16 @@ def main():
 
     # Fetch historical data
     historical_data = fetcher.get_historical_data('AAPL', '2023-01-01', '2023-12-31')
-    logger.info(f"Fetched historical data: {historical_data}")
+    logger.info(f"Fetched historical data: {len(historical_data)} rows")
+
+    # Snapshot for the dashboard (bot/dashboard.py)
+    with open('data/latest.json', 'w') as f:
+        json.dump({
+            'updated': datetime.now().isoformat(timespec='seconds'),
+            'account': account_info._raw,
+            'symbol': 'AAPL',
+            'bars': json.loads(historical_data.tail(20).reset_index().to_json(orient='records', date_format='iso')),
+        }, f)
 
     strategy = SimpleStrategy()
     if strategy.should_buy(historical_data):
