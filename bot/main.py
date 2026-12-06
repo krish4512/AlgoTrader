@@ -29,10 +29,6 @@ def main():
     account_info = fetcher.get_account_info()
     logger.info(f"Account: status={account_info.status} cash={account_info.cash} equity={account_info.equity}")
 
-    # Buy 1 stock from AAPL as an example
-    trader.buy_stock('AAPL', 1)
-    logger.info("Executed buy order for AAPL")
-
     # Fetch historical data
     historical_data = fetcher.get_historical_data('AAPL', '2023-01-01', '2023-12-31')
     logger.info(f"Fetched historical data: {len(historical_data)} rows")
