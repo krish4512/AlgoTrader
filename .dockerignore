@@ -1,0 +1,9 @@
+.git
+.venv
+**/__pycache__
+**/node_modules
+web/.next
+data
+config/secrets.json
+.env
+.claude-flow

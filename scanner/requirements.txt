@@ -1,0 +1,12 @@
+# Stock scanner backend (separate from the legacy bot's requirements.txt, which pins websockets<11)
+fastapi==0.166.0
+uvicorn[standard]==0.56.0
+httpx==0.29.0
+numpy==2.5.5
+sqlalchemy[asyncio]==2.1.10
+asyncpg==0.32.0
+aiosqlite==0.22.1
+redis==8.2.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+websockets==17.4
