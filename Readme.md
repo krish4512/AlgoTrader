@@ -2,6 +2,16 @@
 
 **AlgoTrader** is a Python-based algorithmic trading bot that leverages the Alpaca API to automate stock trading. The bot supports real-time market data fetching, executing buy and sell orders, and employing trading strategies based on simple market conditions.
 
+## Stock day-trading scanner
+
+A scanner for intraday momentum, breakout and VWAP setups across US stocks, with a web dashboard, charts,
+alerts and a backtester. It is analysis only and cannot place orders. Setup and details: [docs/SCANNER.md](docs/SCANNER.md).
+
+```bash
+cp .env.example .env   # add Alpaca keys
+docker compose up --build   # http://localhost:3000
+```
+
 ## Features
 
 - **Real-time Market Data**: Fetches historical stock data with customizable timeframes.

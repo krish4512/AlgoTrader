@@ -1,0 +1,5 @@
+line-length = 136
+include = ["scanner/**/*.py", "tests/stock_scanner/**/*.py"]
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "ASYNC"]
+ignore = ["E741", "UP017", "B905"]

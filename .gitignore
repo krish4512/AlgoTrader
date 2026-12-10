@@ -46,3 +46,10 @@ secrets.json
 *.swp
 *~
 data/latest.json
+
+# Stock scanner
+.env
+data/scanner.db*
+.claude-flow/
+.ruff_cache/
+.pytest_cache/
