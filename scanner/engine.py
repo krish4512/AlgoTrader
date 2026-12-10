@@ -18,6 +18,7 @@ from .cache import Cache
 from .config import Config, Settings
 from .context import Context, Quick, build, window
 from .market import INDICES, Market
+from .news import NewsHub
 from .ranking import Category, News, pick_candidates, priority, score
 from .sessions import ET, PHASES, minute_of_day
 from .store import Store
@@ -57,6 +58,7 @@ class Engine:
         self.client = client or AlpacaClient(cfg)
         self.market = Market(cfg, self.store, self.client)
         self.stream = Stream(cfg, self.on_stream)
+        self.news = NewsHub(cfg, lambda sym, since: self.client.news([sym], since, max_pages=1))
         self.alerts = AlertEngine()
         self.scan = EMPTY_SCAN
         self.found: dict[str, Found] = {}
@@ -99,6 +101,7 @@ class Engine:
             t.cancel()
         await asyncio.gather(*self._tasks, return_exceptions=True)
         await self.client.close()
+        await self.news.close()
         await self.cache.close()
         await self.store.close()
 

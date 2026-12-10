@@ -156,6 +156,25 @@ across restarts. Rules: RVOL 2/3/5, score 70/80, VWAP cross, VWAP reclaim/reject
 premarket-high, previous-day-high and opening-range breaks, and 5-minute volume spikes. Alerts appear in the
 app, and in the browser when notifications are allowed. On a delayed feed each alert says so.
 
+## News and economic calendar
+
+The stock page merges the last 7 days of news from every source that is switched on, removes duplicates and lists
+the newest first, with the health of each source shown above the list.
+
+| Source | What | Cost / setup |
+|---|---|---|
+| Alpaca news | Wire stories (shown as fiscal.ai); also feeds the catalyst score | included |
+| Yahoo Finance RSS | Headlines from many publishers: Yahoo, Motley Fool, Investing.com, 24/7 Wall St, MarketBeat and others | free, no key |
+| Finnhub | Company news from more publishers | free key: `FINNHUB_API_KEY` |
+| SEC EDGAR | The company's own 8-K/6-K filings, labelled by item (results, officer changes, deals...) | free: `SEC_USER_AGENT` |
+
+The **Calendar** page (and a dashboard panel) shows this week's economic releases from Forex Factory's own free
+weekly feed: time, currency, impact, forecast and previous, filterable by currency and impact. That feed has no
+actual results and only covers the current week. It is rate limited, so it is fetched at most every 30 minutes
+and the last copy is kept if a refresh fails. With simulated data, only the simulated news feed is used.
+
+The catalyst score still uses Alpaca news only, because that one request covers every candidate at once.
+
 ## Backtest
 
 The Backtest page replays the live scanner code over past sessions, on data available at each 5-minute close:
@@ -179,7 +198,7 @@ leak future data.
 
 `GET /api/health` (liveness), `GET /api/health/ready` (503 until database, Alpaca and universe are ready),
 `/api/status`, `/api/scan`, `/api/search`, `/api/stocks/{symbol}`, `/api/stocks/{symbol}/chart?tf=1|5|15`,
-watchlists, alerts and alert config, settings, `/api/risk/position-size`, backtests and `WS /ws`. Full shapes
+`/api/calendar`, watchlists, alerts and alert config, settings, `/api/risk/position-size`, backtests and `WS /ws`. Full shapes
 are in `web/lib/types.ts`, and OpenAPI is at `http://localhost:8010/docs`. The API binds to localhost in Docker; writes
 and the WebSocket only accept origins listed in `WEB_ORIGINS`.
 
@@ -188,7 +207,7 @@ Logs are JSON lines on stdout, with credentials scrubbed.
 ## Tests
 
 ```bash
-.venv/bin/pytest                    # 130 tests: units, scanners on hand-built candles, simulator integration
+.venv/bin/pytest                    # 136 tests: units, scanners on hand-built candles, simulator integration
 TEST_DATABASE_URL=postgresql+asyncpg://user:pass@host/scratchdb .venv/bin/pytest   # same suite on PostgreSQL (wipes it)
 .venv/bin/ruff check . && .venv/bin/mypy
 cd web && npm run lint && npx tsc --noEmit && npm test && npm run build

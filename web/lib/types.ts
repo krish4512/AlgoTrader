@@ -206,12 +206,37 @@ export interface TradePlan {
 }
 
 export interface Article {
-  id: string;
+  id: string; // "provider:native id"
   headline: string;
-  source: string;
+  source: string; // publisher, e.g. "Reuters", "SEC EDGAR"
+  provider: "alpaca" | "yahoo" | "finnhub" | "sec";
+  kind: "news" | "filing";
   url: string | null;
   published_at: string;
-  symbols: string[];
+  summary: string | null;
+}
+
+export interface NewsSource {
+  name: string;
+  state: "ok" | "error" | "off"; // off = not configured; detail says how to turn it on
+  detail: string;
+  count: number;
+}
+
+export interface CalendarEvent {
+  title: string;
+  country: string; // currency code: USD, EUR, ...
+  impact: "High" | "Medium" | "Low" | "Holiday" | string;
+  at: string;
+  forecast: string | null;
+  previous: string | null;
+}
+export interface EconCalendar {
+  events: CalendarEvent[]; // current week, oldest first
+  fetched_at: string;
+  stale: boolean; // the last refresh failed; `note` explains
+  note: string | null;
+  source: string;
 }
 
 export interface StockDetail {
@@ -228,7 +253,8 @@ export interface StockDetail {
   levels: Level[];
   plans: TradePlan[];
   rvol_method: string; // plain-English methodology incl. sample size
-  news: Article[];
+  news: Article[]; // last 7 days from every enabled source, newest first, duplicates removed
+  news_sources: NewsSource[];
   notes: string[]; // data-quality caveats
   as_of: string | null;
 }
@@ -408,6 +434,7 @@ export type ClientMessage = { action: "focus"; symbol: string | null };
  *  GET    /api/search?q=                   SearchHit[]
  *  GET    /api/stocks/{symbol}             StockDetail
  *  GET    /api/stocks/{symbol}/chart?tf=1  ChartData
+ *  GET    /api/calendar                    EconCalendar
  *  GET    /api/watchlists                  Watchlist[]
  *  POST   /api/watchlists                  {name} -> Watchlist
  *  PATCH  /api/watchlists/{id}             {name} -> Watchlist

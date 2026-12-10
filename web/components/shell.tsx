@@ -16,6 +16,7 @@ const NAV: [string, string, IconName][] = [
   ["/vwap", "VWAP", "vwap"],
   ["/watchlist", "Watchlist", "watchlist"],
   ["/alerts", "Alerts", "alerts"],
+  ["/calendar", "Calendar", "calendar"],
   ["/backtest", "Backtest", "backtest"],
   ["/risk", "Position size", "risk"],
   ["/settings", "Settings", "settings"],

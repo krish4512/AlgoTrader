@@ -22,6 +22,7 @@ const ICONS = {
   check: "M3 8l3 4 7-8",
   star: "M8 2l1.8 4 4.2.4-3.2 2.9 1 4.2L8 11.3l-3.8 2.2 1-4.2L2 6.4l4.2-.4z",
   news: "M2 3h12v10H2zM4 6h8M4 8h8M4 10h5",
+  calendar: "M2 4h12v10H2zM2 7h12M5 2v3M11 2v3M5 10h2M9 10h2",
 };
 export type IconName = keyof typeof ICONS;
 

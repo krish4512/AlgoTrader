@@ -4,6 +4,7 @@ import { hmET, int, isoDay, price, stampET, times } from "@/lib/format";
 import { feedBadge } from "@/lib/live";
 import type { ScanPayload, Status } from "@/lib/types";
 import { AlertList } from "./alert-list";
+import { UpcomingEvents } from "./calendar-view";
 import { useLive } from "./live-provider";
 import { ScanHeading, useEmptyText } from "./scan-meta";
 import { useRows } from "./scanner-view";
@@ -82,7 +83,8 @@ export function Dashboard() {
           {scan?.candidate_note && <p className="border-b border-line px-3 py-2 text-mute">{scan.candidate_note}</p>}
           <StockTable rows={candidates} label="Top candidates" empty={empty} filters={false} />
         </Panel>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+          <UpcomingEvents />
           <Panel title="Recent alerts" aside={<Link href="/alerts" className="link">All alerts</Link>} pad={false}>
             <AlertList alerts={alerts.slice(0, 8)} />
           </Panel>

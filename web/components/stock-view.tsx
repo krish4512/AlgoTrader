@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { num, price, signedPct, stampET } from "@/lib/format";
+import { num, price, signedPct } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { mergeQuote } from "@/lib/live";
 import type { StockDetail, TradePlan } from "@/lib/types";
 import { ChartPanel } from "./chart-panel";
+import { NewsPanel } from "./news-panel";
 import { useLive } from "./live-provider";
 import { PositionCalculator, type Prefill } from "./position-calculator";
 import { Plans, Quote, ScoreBreakdown, Signals } from "./stock-sections";
@@ -62,20 +63,9 @@ export function StockView({ symbol }: { symbol: string }) {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-4">
           <ChartPanel symbol={symbol} levels={levels} plan={plan} />
+          <NewsPanel news={news} sources={detail.news_sources} />
           <ScoreBreakdown row={row} />
           <Signals signals={row.signals} />
-          <Panel title="News">
-            {row.catalyst.status === "unavailable" && <p className="text-mute">News is unavailable.</p>}
-            {row.catalyst.status !== "unavailable" && !news.length && <p className="text-mute">No recent news found.</p>}
-            <ul className="space-y-3">
-              {news.map((a) => (
-                <li key={a.id}>
-                  {a.url ? <a href={a.url} target="_blank" rel="noopener noreferrer" className="link">{a.headline}</a> : a.headline}
-                  <div className="text-[12px] text-mute">{a.source}, {stampET(a.published_at)}</div>
-                </li>
-              ))}
-            </ul>
-          </Panel>
           <Panel title="How relative volume is measured"><p className="max-w-[75ch]">{detail.rvol_method}</p></Panel>
         </div>
         <div className="grid min-w-0 items-start gap-4 md:grid-cols-2 xl:grid-cols-1">
