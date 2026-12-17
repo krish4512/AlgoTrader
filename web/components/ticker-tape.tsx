@@ -4,17 +4,16 @@ import { useMemo } from "react";
 import { price } from "@/lib/format";
 import { useLive } from "./live-provider";
 import { useRows } from "./scanner-view";
-import { Change, DirectionMark } from "./ui";
+import { Change } from "./ui";
 
 const href = (symbol: string) => `/stock/${encodeURIComponent(symbol)}`;
 
-/** Looping strip of favorites, top candidates and the latest alerts. Hover pauses it. */
+/** Looping strip of favorites and top candidates with live prices. Hover pauses it. */
 export function TickerTape() {
-  const { scan, favorites, alerts } = useLive();
+  const { scan, favorites } = useLive();
   const symbols = useMemo(() => [...new Set([...favorites, ...(scan?.candidates ?? [])])], [favorites, scan?.candidates]);
   const rows = useRows(symbols);
-  const latest = alerts.slice(0, 3);
-  const count = rows.length + latest.length;
+  const count = rows.length;
   if (!count) return <div className="min-w-0 flex-1" />;
 
   const items = (
@@ -25,13 +24,6 @@ export function TickerTape() {
           <span className="font-medium text-ink">{r.symbol}</span>
           <span className="tabular-nums">{price(r.price)}</span>
           <Change value={r.change_pct} />
-        </Link>
-      ))}
-      {latest.map((a) => (
-        <Link key={a.id} href={href(a.symbol)} className="inline-flex items-center gap-1.5 hover:text-ink">
-          <DirectionMark direction={a.direction} />
-          <span className="font-medium text-ink">{a.symbol}</span>
-          {a.title}
         </Link>
       ))}
     </>

@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import { stampET } from "@/lib/format";
-import type { Article, NewsSource } from "@/lib/types";
-import { Badge, Panel } from "./ui";
+import { useApi } from "@/lib/hooks";
+import type { Article, MarketNews as MarketNewsDoc, NewsSource } from "@/lib/types";
+import { Badge, Panel, Pending } from "./ui";
 
 const FIRST = 10;
 const PROVIDERS: Record<Article["provider"], string> = { sec: "SEC filings", alpaca: "Alpaca", yahoo: "Yahoo Finance", finnhub: "Finnhub" };
@@ -20,7 +21,7 @@ export function NewsPanel({ news, sources }: { news: Article[]; sources: NewsSou
       return n ? [[k, `${label} (${n})`] as [string, string]] : [];
     })];
   return (
-    <Panel title="News" aside={<span className="text-mute">Last 7 days, newest first</span>}>
+    <Panel title="News about this stock" aside={<span className="text-mute">Last 7 days, newest first</span>}>
       <p className="mb-2 text-[12px] text-mute">
         {sources.map((s, i) => (
           <span key={s.name} className={STATE[s.state]} title={s.detail || undefined}>
@@ -54,6 +55,26 @@ export function NewsPanel({ news, sources }: { news: Article[]; sources: NewsSou
       {shown.length > visible.length && (
         <button type="button" className="btn mt-3" onClick={() => setAll(true)}>Show all {shown.length}</button>
       )}
+    </Panel>
+  );
+}
+
+/** General market headlines for the dashboard, refreshed every few minutes. */
+export function MarketNews({ limit = 6 }: { limit?: number }) {
+  const { data, error } = useApi<MarketNewsDoc>("/news", 3 * 60_000);
+  return (
+    <Panel title="Market news" pad={false} aside={data && <span className="text-[12px] text-mute">{data.source.split(" ")[0]}</span>}>
+      {!data && <div className="p-3"><Pending what="market news" error={error} /></div>}
+      {data && !data.articles.length && <p className="p-3 text-mute">No market headlines right now.</p>}
+      <ul>
+        {data?.articles.slice(0, limit).map((a) => (
+          <li key={a.id} className="px-3 py-1.5">
+            {a.url ? <a href={a.url} target="_blank" rel="noopener noreferrer" className="line-clamp-2 hover:underline">{a.headline}</a>
+              : <span className="line-clamp-2">{a.headline}</span>}
+            <span className="text-[12px] text-mute">{a.source}, {stampET(a.published_at).replace(/:\d\d ET$/, " ET")}</span>
+          </li>
+        ))}
+      </ul>
     </Panel>
   );
 }

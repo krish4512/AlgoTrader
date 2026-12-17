@@ -27,6 +27,7 @@ from .config import Config
 log = logging.getLogger(__name__)
 YAHOO = 'https://feeds.finance.yahoo.com/rss/2.0/headline'
 FINNHUB = 'https://finnhub.io/api/v1/company-news'
+FINNHUB_GENERAL = 'https://finnhub.io/api/v1/news'
 SEC_TICKERS = 'https://www.sec.gov/files/company_tickers.json'
 SEC_FILINGS = 'https://data.sec.gov/submissions/CIK{cik:010d}.json'
 CALENDAR = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json'
@@ -98,6 +99,29 @@ def parse_sec(doc: dict[str, Any], cik: int, since: datetime) -> list[dict[str, 
     return out
 
 
+SUFFIX = re.compile(r'[,.]?\s+(inc|corp|corporation|co|company|ltd|limited|plc|holdings?|group|n\.?v|s\.?a|se|ag|lp|l\.p|'
+                    r'trust|incorporated)\.?$', re.I)
+COMMON = {'first', 'american', 'united', 'general', 'national', 'global', 'international', 'new', 'great', 'the', 'big',
+          'north', 'south', 'east', 'west', 'western', 'eastern', 'energy', 'bank', 'royal', 'advanced', 'applied'}
+
+
+def mentions(sym: str, name: str) -> Callable[[dict[str, Any]], bool]:
+    """Whether an article is about this company: a filing, or a headline naming the ticker or the company.
+
+    Ticker feeds also carry market roundups that only tag the stock; this keeps those out.
+    """
+    clean = name
+    while (shorter := SUFFIX.sub('', clean).strip(' ,')) != clean:
+        clean = shorter
+    words = clean.split()
+    key = ' '.join(words[:2] if words and words[0].lower() in COMMON else words[:1])  # "Jabil", "First Majestic"
+    # Short tickers (F, AG) are real words, so they count only as "(AG)", "$AG" or "NYSE:AG".
+    tick = re.compile(rf'(?<![\w$]){re.escape(sym)}(?!\w)' if len(sym) > 2 else rf'[($:]{re.escape(sym)}\b')
+    names = [rf'\b{re.escape(n)}\b' for n in {clean, key} if len(n) >= 4]
+    named = re.compile('|'.join(names) or r'(?!)', re.I)
+    return lambda a: a['kind'] == 'filing' or bool(tick.search(a['headline']) or named.search(a['headline']))
+
+
 def merge(groups: list[list[dict[str, Any]]], since: datetime, limit: int = LIMIT) -> list[dict[str, Any]]:
     """Newest first. The same story from two sources is shown once, keeping the earliest copy that has a link."""
     seen: dict[str, dict[str, Any]] = {}
@@ -141,7 +165,7 @@ class NewsHub:
             self._ciks = {v['ticker'].replace('-', '.'): int(v['cik_str']) for v in r.json().values()}
         return self._ciks.get(sym)
 
-    async def for_symbol(self, sym: str, now: datetime) -> dict[str, Any]:
+    async def for_symbol(self, sym: str, now: datetime, name: str = '') -> dict[str, Any]:
         if (hit := self._cache.get(sym)) and now - hit[0] < FRESH:
             return hit[1]
         since = now - timedelta(days=DAYS)
@@ -172,23 +196,48 @@ class NewsHub:
                     for k, (n, f, off) in jobs.items()}
         run = {k: asyncio.wait_for(fn(), 12) for k, (_, fn, off) in jobs.items() if not off}
         got = dict(zip(run, await asyncio.gather(*run.values(), return_exceptions=True)))
+        about = mentions(sym, name)
         groups, sources = [], []
-        for k, (name, _, off) in jobs.items():
+        for k, (label, _, off) in jobs.items():
             r = got.get(k)
             if off:
-                sources.append({'name': name, 'state': 'off', 'detail': off, 'count': 0})
+                sources.append({'name': label, 'state': 'off', 'detail': off, 'count': 0})
             elif isinstance(r, BaseException):
                 why = 'timed out' if isinstance(r, TimeoutError) else str(r)[:160] or type(r).__name__
                 log.warning('news source failed', extra={'source': k, 'symbol': sym, 'error': why})
-                sources.append({'name': name, 'state': 'error', 'detail': why, 'count': 0})
+                sources.append({'name': label, 'state': 'error', 'detail': why, 'count': 0})
             else:
                 assert isinstance(r, list)
+                r = [a for a in r if about(a)]
                 groups.append(r)
-                sources.append({'name': name, 'state': 'ok', 'detail': '', 'count': len([a for a in r if a['published_at'] >= since])})
+                sources.append({'name': label, 'state': 'ok', 'detail': '', 'count': len([a for a in r if a['published_at'] >= since])})
         out = {'articles': merge(groups, since), 'sources': sources}
         if len(self._cache) > 200:
             self._cache.pop(min(self._cache, key=lambda k: self._cache[k][0]))
         self._cache[sym] = (now, out)
+        return out
+
+    async def market(self, now: datetime) -> dict[str, Any]:
+        """General market headlines: Finnhub's curated feed (Reuters, CNBC and others) with a key, else Yahoo's S&P 500 feed."""
+        if (hit := self._cache.get('^market')) and now - hit[0] < FRESH:
+            return hit[1]
+        key = self.cfg.finnhub_api_key.get_secret_value()
+        if self.cfg.simulated:
+            return {'articles': [], 'source': 'Off with simulated data'}
+        try:
+            if key:
+                rows = parse_finnhub((await self._get(FINNHUB_GENERAL, params={'category': 'general', 'token': key})).json())
+                source = 'Finnhub general news'
+            else:
+                rows = parse_yahoo((await self._get(YAHOO, params={'s': '^GSPC', 'region': 'US', 'lang': 'en-US'})).text)
+                source = 'Yahoo Finance S&P 500 headlines'
+        except (httpx.HTTPError, RuntimeError, ValueError, ET.ParseError) as e:
+            log.warning('market news failed', extra={'error': str(e)[:160]})
+            if hit:
+                return hit[1]
+            raise LookupError('Market news is unavailable right now') from e
+        out = {'articles': merge([rows], now - timedelta(days=2), 30), 'source': source}
+        self._cache['^market'] = (now, out)
         return out
 
     async def calendar(self, now: datetime, load: Callable[[], Awaitable[Any]], save: Callable[[Any], Awaitable[None]],
