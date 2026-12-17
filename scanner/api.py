@@ -17,11 +17,13 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
-from . import backtest, logs, views
+from . import backtest, logs, swing, views
 from .alerts import AlertConfig
 from .alpaca import AlpacaClient, AlpacaError
+from .bars import plain
 from .config import Config, Settings
 from .engine import Engine, stamp
+from .market import MARKET
 from .risk import DAILY_LOSS_RANGE, RISK_RANGE, PositionRequest, PositionResult, position_size
 from .store import Conflict, NotFound
 
@@ -135,6 +137,18 @@ def create_app(cfg: Config | None = None, client: AlpacaClient | None = None) ->
         doc = await e.news.calendar(e.market.now(), lambda: e.store.get_doc('econ_calendar'),
                                     lambda d: e.store.set_doc('econ_calendar', d))
         return {**doc, 'fetched_at': stamp(doc['fetched_at']), 'events': [{**x, 'at': stamp(x['at'])} for x in doc['events']]}
+
+    @app.get('/api/swing')
+    async def swing_scan(e: E) -> dict[str, Any]:
+        m = e.market
+        daily = {x: d.rows for x in m.eligible if (d := m.daily.get(x))}
+        # ponytail: recomputed per request (~1.5k symbols of numpy, tens of ms); cache by session date if it grows
+        spy = m.daily.get(MARKET)
+        market = spy.rows if spy else None
+        found = await asyncio.to_thread(swing.scan, daily, {x: m.assets[x].short_name for x in daily}, market)
+        trend = swing.market_trend(market)
+        return plain({'candidates': found, 'scanned': len(daily), 'market': {'ok': trend[0], 'detail': trend[1]},
+                      'as_of': max((r['as_of'] for r in found), default=None)})
 
     @app.get('/api/news')
     async def market_news(e: E) -> dict[str, Any]:

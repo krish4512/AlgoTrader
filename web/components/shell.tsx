@@ -13,6 +13,7 @@ import { Badge, Icon, Notice, type IconName } from "./ui";
 const NAV: [string, string, IconName][] = [
   ["/", "Dashboard", "dashboard"],
   ["/scanners", "Scanners", "momentum"],
+  ["/swing", "Swing", "breakout"],
   ["/backtest", "Backtest", "backtest"],
   ["/risk", "Position size", "risk"],
   ["/settings", "Settings", "settings"],
