@@ -61,7 +61,7 @@ async def detail(e: Engine, sym: str) -> dict[str, Any]:
         notes.append('Alpaca news could not be loaded for the score, so no catalyst is assumed')
     if row['rvol_sample'] and row['rvol_sample'] < s.rvol_sessions:
         notes.append(f'Volume baseline uses {row["rvol_sample"]} of {s.rvol_sessions} sessions; the rest had no data')
-    feed = await e.news.for_symbol(sym, e.market.now())
+    feed = await e.news.for_symbol(sym, e.market.now(), e.market.assets[sym].short_name)
     window_name = 'premarket (from 4:00 ET)' if c.premarket else 'the regular session (from 9:30 ET)'
     exchange = 'all US exchanges' if e.cfg.feed.consolidated else 'IEX only'
     plans = [p for sig, _, _ in f.signals if (p := make_plan(c, sig, s))]

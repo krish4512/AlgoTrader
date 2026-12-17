@@ -3,9 +3,10 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { dayET, price } from "@/lib/format";
 import type { SortKey } from "@/lib/table";
-import { AlertList } from "./alert-list";
+import { AlertStrip } from "./alert-list";
 import { UpcomingEvents } from "./calendar-view";
 import { useLive } from "./live-provider";
+import { MarketNews } from "./news-panel";
 import { useEmptyText } from "./scan-meta";
 import { useRows } from "./scanner-view";
 import { StockTable } from "./stock-table";
@@ -43,9 +44,12 @@ export function Dashboard() {
   const closed = (status?.phase ?? scan?.phase) === "closed";
   return (
     <>
-      <div className="mb-4 flex items-baseline gap-3">
-        <h1>Dashboard</h1>
-        {closed && scan?.as_of && <span className="text-mute">Showing the last session, {dayET(scan.as_of)}</span>}
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="flex shrink-0 items-baseline gap-3">
+          <h1>Dashboard</h1>
+          {closed && scan?.as_of && <span className="text-mute">Showing the last session, {dayET(scan.as_of)}</span>}
+        </div>
+        <AlertStrip alerts={alerts} />
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Panel title="Top candidates" pad={false}>
@@ -54,9 +58,7 @@ export function Dashboard() {
         </Panel>
         <div className="space-y-4">
           <Favorites />
-          <Panel title="Recent alerts" pad={false} aside={<Link href="/alerts" className="link">All and rules</Link>}>
-            <AlertList alerts={alerts.slice(0, 6)} compact />
-          </Panel>
+          <MarketNews />
           <UpcomingEvents limit={3} title="Next US events" />
         </div>
       </div>

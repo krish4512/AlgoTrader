@@ -136,6 +136,11 @@ def create_app(cfg: Config | None = None, client: AlpacaClient | None = None) ->
                                     lambda d: e.store.set_doc('econ_calendar', d))
         return {**doc, 'fetched_at': stamp(doc['fetched_at']), 'events': [{**x, 'at': stamp(x['at'])} for x in doc['events']]}
 
+    @app.get('/api/news')
+    async def market_news(e: E) -> dict[str, Any]:
+        doc = await e.news.market(e.market.now())
+        return {**doc, 'articles': [{**a, 'published_at': stamp(a['published_at'])} for a in doc['articles']]}
+
     @app.get('/api/stocks/{symbol}/chart')
     async def chart(e: E, sym: Sym, tf: Literal['1', '5', '15'] = '5') -> dict[str, Any]:
         return await views.chart(e, sym, int(tf))

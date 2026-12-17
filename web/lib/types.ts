@@ -216,6 +216,11 @@ export interface Article {
   summary: string | null;
 }
 
+export interface MarketNews {
+  articles: Article[];
+  source: string; // which feed the headlines came from
+}
+
 export interface NewsSource {
   name: string;
   state: "ok" | "error" | "off"; // off = not configured; detail says how to turn it on

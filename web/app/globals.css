@@ -245,6 +245,19 @@
   .tape:focus-within .tape-track {
     animation-play-state: paused;
   }
+  /* Alert strip in the page title row: fade the overflow, slide each new chip in once. */
+  .strip {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+  }
+  .strip-chip {
+    animation: chip-in 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes chip-in {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+  }
   @keyframes tape {
     to {
       transform: translateX(-50%);
