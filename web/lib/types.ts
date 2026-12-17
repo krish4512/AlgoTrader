@@ -457,3 +457,40 @@ export type ClientMessage = { action: "focus"; symbol: string | null };
  *  POST   /api/backtests                   BacktestParams -> BacktestRun (one at a time; 409 if running)
  *  GET    /api/backtests/{id}              BacktestRun
  */
+
+/** A swing setup on daily bars (scanner/swing.py). Prices are from the last completed session. */
+export interface SwingSetup {
+  symbol: string;
+  name: string;
+  setup: "breakout" | "pullback";
+  direction: "long" | "short";
+  label: string;
+  close: number;
+  change_pct: number;
+  atr_pct: number;
+  sma20: number;
+  sma50: number;
+  volume_ratio: number;
+  return_20d_pct: number;
+  stop: number;
+  target: number;
+  score: number;
+  as_of: string; // ISO date of the last daily bar
+  spark: number[]; // last 30 closes
+  checks: SwingCheck[]; // the three research checks; empty for sell setups
+  green: number; // how many checks passed
+}
+
+export interface SwingCheck {
+  key: "trend" | "high" | "volume";
+  label: string;
+  ok: boolean;
+  detail: string;
+}
+
+export interface SwingScan {
+  candidates: SwingSetup[];
+  scanned: number;
+  market: { ok: boolean; detail: string };
+  as_of: string | null;
+}

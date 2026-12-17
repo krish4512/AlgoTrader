@@ -26,6 +26,8 @@ from .universe import Asset, Daily, build_assets, daily_funnel, daily_reasons, p
 
 log = logging.getLogger(__name__)
 HISTORY_DAYS, EMA_SESSIONS = 100, 3
+DAILY_DAYS = 380  # a year of sessions for the swing checks (12-month trend, 52-week high, S&P 500 200-day)
+MARKET = 'SPY'
 INDICES = {'SPY': 'S&P 500', 'QQQ': 'Nasdaq 100', 'IWM': 'Russell 2000', 'DIA': 'Dow 30'}
 
 
@@ -98,7 +100,7 @@ class Market:
             if new:
                 self.today, self.through = {}, None
             self.extras = [x for x in dict.fromkeys(extras) if x in self.assets]
-            await self._daily([*self.common, *self.extras], session)
+            await self._daily([*self.common, *self.extras, MARKET], session, everything=True)
             await self._fundamentals()
             try:
                 self.splits = await self.client.split_symbols(str(session.date))
@@ -176,11 +178,13 @@ class Market:
             log.warning('fundamentals unavailable', extra={'error': str(e)})
 
     # --- history ---
-    async def _daily(self, symbols: list[str], session: Session) -> None:
+    async def _daily(self, symbols: list[str], session: Session, everything: bool = False) -> None:
         self.progress = 'Loading daily history'
         target = self.calendar.before(session.date, 1)[0].date
-        start, end = session.pre_open - timedelta(days=HISTORY_DAYS), session.pre_open - timedelta(hours=5)
-        cached = await self.store.daily(symbols)
+        start, end = session.pre_open - timedelta(days=DAILY_DAYS), session.pre_open - timedelta(hours=5)
+        # History saved under a shorter window is downloaded again, once, in full.
+        deep = await self.store.get_doc('daily_window') == DAILY_DAYS
+        cached = await self.store.daily(symbols) if deep else {}
         groups: dict[date | None, list[str]] = {}
         for x in symbols:
             if x not in cached or cached[x][0] != target:
@@ -211,6 +215,8 @@ class Market:
         cutoff = start.date().toordinal()
         fresh = {x: a[a[:, 0] >= cutoff] for x, a in fresh.items()}
         await self.store.save_daily(fresh, target)
+        if everything and not deep:
+            await self.store.set_doc('daily_window', DAILY_DAYS)
 
 
         def build() -> dict[str, Daily | None]:
