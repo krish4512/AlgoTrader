@@ -27,13 +27,13 @@ export function Quote({ row, asOf }: { row: StockRow; asOf: string | null }) {
       </div>
       <div className="live">
         <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
-          <span className="text-[28px] leading-9 font-semibold"><Val>{price(row.price)}</Val></span>
-          <span className="text-[17px]"><Change value={row.change_pct} /></span>
+          <span className="text-[28px] leading-9 font-medium"><Val>{price(row.price)}</Val></span>
+          <span className="text-[16px]"><Change value={row.change_pct} /></span>
           <span className="text-mute">Price at {stampET(row.price_time)}. Analysis as of {stampET(asOf)}.</span>
         </p>
-        <dl className="mt-3 grid grid-cols-2 border-t border-l border-line bg-panel sm:grid-cols-3 lg:grid-cols-5">
+        <dl className="mt-3 grid grid-cols-2 rounded-lg border border-line bg-panel py-1 sm:grid-cols-3 lg:grid-cols-5">
           {facts.map(([label, value, title]) => (
-            <div key={label} title={title} className="border-r border-b border-line px-3 py-1.5">
+            <div key={label} title={title} className="px-3 py-1.5">
               <dt className="text-[12px] text-mute">{label}</dt>
               <dd><Val>{value}</Val></dd>
             </div>
@@ -53,7 +53,7 @@ export function ScoreBreakdown({ row }: { row: StockRow }) {
   return (
     <Panel title="Score" aside={row.priority && <span className="text-mute">{PRIORITY[row.priority]}</span>}>
       <p className="mb-3">
-        <span className="text-[19px] font-semibold"><Val>{row.score === null ? "n/a" : num(row.score, 0)}</Val></span>
+        <span className="text-[20px] font-medium"><Val>{row.score === null ? "n/a" : num(row.score, 0)}</Val></span>
         {row.score !== null && <span className="text-mute"> out of 100. Ranks how well conditions line up, not the chance of a profit.</span>}
       </p>
       {!row.breakdown.length && <p className="text-mute">No score breakdown: this stock has not passed a scanner.</p>}

@@ -55,7 +55,8 @@ Sym = Annotated[str, Depends(symbol)]
 
 def create_app(cfg: Config | None = None, client: AlpacaClient | None = None) -> FastAPI:
     cfg = cfg or Config()
-    logs.setup(cfg.log_level, [cfg.apca_api_key_id.get_secret_value(), cfg.apca_api_secret_key.get_secret_value()])
+    logs.setup(cfg.log_level, [cfg.apca_api_key_id.get_secret_value(), cfg.apca_api_secret_key.get_secret_value(),
+                               cfg.finnhub_api_key.get_secret_value()])
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -128,6 +129,12 @@ def create_app(cfg: Config | None = None, client: AlpacaClient | None = None) ->
     @app.get('/api/stocks/{symbol}')
     async def stock(e: E, sym: Sym) -> dict[str, Any]:
         return await views.detail(e, sym)
+
+    @app.get('/api/calendar')
+    async def calendar(e: E) -> dict[str, Any]:
+        doc = await e.news.calendar(e.market.now(), lambda: e.store.get_doc('econ_calendar'),
+                                    lambda d: e.store.set_doc('econ_calendar', d))
+        return {**doc, 'fetched_at': stamp(doc['fetched_at']), 'events': [{**x, 'at': stamp(x['at'])} for x in doc['events']]}
 
     @app.get('/api/stocks/{symbol}/chart')
     async def chart(e: E, sym: Sym, tf: Literal['1', '5', '15'] = '5') -> dict[str, Any]:

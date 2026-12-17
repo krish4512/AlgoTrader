@@ -289,6 +289,8 @@ def test_api(sim, tmp_path):
         # detail and charts
         d = c.get(f'/api/stocks/{sym.lower()}').json()
         assert d['row']['symbol'] == sym and d['levels'] and len(d['row']['breakdown']) == 6
+        assert [x['state'] for x in d['news_sources']] == ['ok', 'off', 'off', 'off']  # no real news for fake tickers
+        assert all(a['provider'] == 'alpaca' and a['published_at'].endswith('Z') for a in d['news'])
         for tf in (1, 5, 15):
             ch = c.get(f'/api/stocks/{sym}/chart?tf={tf}').json()
             t = [b['time'] for b in ch['bars']]

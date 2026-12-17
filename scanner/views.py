@@ -58,9 +58,10 @@ async def detail(e: Engine, sym: str) -> dict[str, Any]:
             'SEC filings count ordinary shares, not ADRs' if a.security_type == 'adr' else
             'no unambiguous share count in SEC filings for this ticker')))
     if news is None:
-        notes.append('News could not be loaded, so no catalyst is assumed')
+        notes.append('Alpaca news could not be loaded for the score, so no catalyst is assumed')
     if row['rvol_sample'] and row['rvol_sample'] < s.rvol_sessions:
         notes.append(f'Volume baseline uses {row["rvol_sample"]} of {s.rvol_sessions} sessions; the rest had no data')
+    feed = await e.news.for_symbol(sym, e.market.now())
     window_name = 'premarket (from 4:00 ET)' if c.premarket else 'the regular session (from 9:30 ET)'
     exchange = 'all US exchanges' if e.cfg.feed.consolidated else 'IEX only'
     plans = [p for sig, _, _ in f.signals if (p := make_plan(c, sig, s))]
@@ -73,8 +74,8 @@ async def detail(e: Engine, sym: str) -> dict[str, Any]:
         'rvol_method': f'Volume so far in {window_name} divided by the average volume by this same minute over the last '
                        f'{c.baseline.n} full sessions ({exchange}, split-adjusted, early closes excluded). Daily RVOL divides '
                        'today\'s volume by a full average day, so it is naturally low early in the session.',
-        'news': [{**{k: a[k] for k in ('id', 'headline', 'source', 'url', 'symbols')}, 'published_at': stamp(a['at'])}
-                 for a in (news or [])[:15]],
+        'news': [{**a, 'published_at': stamp(a['published_at'])} for a in feed['articles']],
+        'news_sources': feed['sources'],
         'notes': notes})
 
 

@@ -49,11 +49,11 @@ test("alerts are deduplicated by id, newest first", () => {
 test("the feed badge never overstates the data", () => {
   const badge = (feed: object, kind = "alpaca", conn: "live" | "lost" = "live") =>
     feedBadge({ source: { kind }, feed: { name: "sip", label: "", detail: "", mode: "realtime", consolidated: true, delay_minutes: 0, ...feed } } as Status, conn).text;
-  assert.equal(badge({}), "REAL-TIME CONSOLIDATED");
-  assert.equal(badge({ name: "iex", consolidated: false }), "REAL-TIME IEX ONLY");
-  assert.equal(badge({ mode: "delayed", delay_minutes: 15 }), "DELAYED 15 MIN");
-  assert.equal(badge({ mode: "unavailable" }), "UNAVAILABLE");
-  assert.equal(badge({}, "simulated"), "SIMULATED");
-  assert.equal(badge({}, "alpaca", "lost"), "DISCONNECTED");
-  assert.equal(feedBadge(null, "connecting").text, "CONNECTING");
+  assert.equal(badge({}), "Real-time consolidated");
+  assert.equal(badge({ name: "iex", consolidated: false }), "Real-time IEX only");
+  assert.equal(badge({ mode: "delayed", delay_minutes: 15 }), "Delayed 15 min");
+  assert.equal(badge({ mode: "unavailable" }), "Unavailable");
+  assert.equal(badge({}, "simulated"), "Simulated");
+  assert.equal(badge({}, "alpaca", "lost"), "Disconnected");
+  assert.equal(feedBadge(null, "connecting").text, "Connecting");
 });

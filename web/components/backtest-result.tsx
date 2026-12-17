@@ -119,7 +119,7 @@ export function BacktestResultView({ run, result: r }: { run: BacktestRun; resul
     <div className="space-y-4">
       <section className={`border border-l-4 border-line bg-panel p-4 ${edge}`} aria-label="Verdict">
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-[19px] font-semibold">{title}</p>
+          <p className="text-[20px] font-medium">{title}</p>
           {run.simulated && <Badge tone="bad">SIMULATED DATA</Badge>}
         </div>
         <p className="mt-1 max-w-[80ch] text-[14px]">{r.verdict.text}</p>

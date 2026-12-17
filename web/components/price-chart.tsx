@@ -10,7 +10,7 @@ import type { Bar, ChartData, Level, LinePoint, TradePlan } from "@/lib/types";
 
 // Canvas cannot read CSS variables; these match globals.css.
 const C = {
-  ink: "#dde3f0", mute: "#8c98b1", line: "#1c2537", edge: "#33405c", panel: "#0b101b",
+  ink: "#e6e8ee", mute: "#8b909c", line: "#23262e", edge: "#363a45", panel: "#121318",
   up: "#37c88e", down: "#f0707f", acc: "#6ea6f7", upVolume: "#37c88e66", downVolume: "#f0707f66",
 };
 /** The EMAs are one ordered family, so they step through one hue from fast to slow. */

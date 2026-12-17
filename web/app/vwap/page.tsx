@@ -1,7 +1,5 @@
-import { ScannerView } from "@/components/scanner-view";
-
-export const metadata = { title: "VWAP" };
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <ScannerView strategy="vwap" />;
+  redirect("/scanners?s=vwap");
 }

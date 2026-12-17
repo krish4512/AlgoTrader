@@ -69,13 +69,13 @@ export function dataAsOf(scan: ScanPayload | null, quotes: Quotes): string | nul
 export type Tone = "ok" | "info" | "warn" | "bad" | "mute";
 
 export function feedBadge(status: Status | null, conn: Conn): { text: string; tone: Tone; title: string } {
-  if (conn === "lost") return { text: "DISCONNECTED", tone: "bad", title: "No connection to the scanner backend" };
-  if (!status) return { text: "CONNECTING", tone: "mute", title: "Waiting for the scanner backend" };
+  if (conn === "lost") return { text: "Disconnected", tone: "bad", title: "No connection to the scanner backend" };
+  if (!status) return { text: "Connecting", tone: "mute", title: "Waiting for the scanner backend" };
   const { feed, source } = status;
   const title = `${feed.label}. ${feed.detail}`;
-  if (source.kind === "simulated") return { text: "SIMULATED", tone: "bad", title };
-  if (feed.mode === "unavailable") return { text: "UNAVAILABLE", tone: "bad", title };
-  if (feed.mode === "delayed") return { text: `DELAYED ${feed.delay_minutes} MIN`, tone: "warn", title };
-  if (feed.consolidated) return { text: "REAL-TIME CONSOLIDATED", tone: "ok", title };
-  return { text: `REAL-TIME ${feed.name.toUpperCase()} ONLY`, tone: "info", title };
+  if (source.kind === "simulated") return { text: "Simulated", tone: "bad", title };
+  if (feed.mode === "unavailable") return { text: "Unavailable", tone: "bad", title };
+  if (feed.mode === "delayed") return { text: `Delayed ${feed.delay_minutes} min`, tone: "warn", title };
+  if (feed.consolidated) return { text: "Real-time consolidated", tone: "ok", title };
+  return { text: `Real-time ${feed.name.toUpperCase()} only`, tone: "info", title };
 }
