@@ -75,7 +75,7 @@ const TONE: Record<Tone, string> = {
 };
 export function Badge({ tone, title, children }: { tone: Tone; title?: string; children: React.ReactNode }) {
   return (
-    <span title={title} className={`inline-block rounded-sm border px-1.5 text-[11px] leading-[18px] font-semibold whitespace-nowrap ${TONE[tone]}`}>
+    <span title={title} className={`inline-block rounded-sm border px-1.5 text-[12px] leading-5 font-medium whitespace-nowrap ${TONE[tone]}`}>
       {children}
     </span>
   );
@@ -119,7 +119,7 @@ export function Field({ label, hint, children }: { label: string; hint?: React.R
 
 export function Check({ label, checked, onChange }: { label: React.ReactNode; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex min-h-[30px] items-center gap-2">
+    <label className="flex min-h-8 items-center gap-2">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>

@@ -96,12 +96,12 @@ function Row({ e, past }: { e: CalendarEvent; past: boolean }) {
 }
 
 /** Dashboard panel: the next few high-impact US releases. */
-export function UpcomingEvents() {
+export function UpcomingEvents({ limit = 6, title = "Upcoming US high-impact events" }: { limit?: number; title?: string }) {
   const { data, error } = useApi<EconCalendar>("/calendar", REFRESH_MS);
   const now = useNow();
-  const list = data ? upcoming(filterEvents(data.events, ["USD"], ["High"]), now).slice(0, 6) : [];
+  const list = data ? upcoming(filterEvents(data.events, ["USD"], ["High"]), now).slice(0, limit) : [];
   return (
-    <Panel title="Upcoming US high-impact events" aside={<Link href="/calendar" className="link">Calendar</Link>}>
+    <Panel title={title} aside={<Link href="/calendar" className="link">Full week</Link>}>
       {!data && <Pending what="the economic calendar" error={error} />}
       {data && !list.length && <p className="text-mute">No more high-impact US releases this week.</p>}
       <ul className="space-y-1.5">

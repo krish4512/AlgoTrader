@@ -13,7 +13,8 @@ import { Change, DirectionMark, Icon, Notice, PRIORITY, Spark, useAction, Val } 
 type Cell = (row: StockRow, strategy?: Strategy) => React.ReactNode;
 
 /** Every column except the pinned ticker. */
-const COLUMNS: { key: SortKey; label: string; hint?: string; left?: boolean; cell: Cell; title?: (r: StockRow) => string }[] = [
+type Column = { key: SortKey; label: string; hint?: string; left?: boolean; cell: Cell; title?: (r: StockRow) => string };
+const COLUMNS: Column[] = [
   { key: "name", label: "Company", left: true, title: (r) => r.name,
     cell: (r) => <span className="block max-w-28 truncate text-mute">{r.name}</span> },
   { key: "price", label: "Price", title: (r) => `Price time: ${stampET(r.price_time)}`, cell: (r) => <Val>{price(r.price)}</Val> },
@@ -97,9 +98,9 @@ function Flags({ row }: { row: StockRow }) {
 }
 
 const href = (symbol: string) => `/stock/${encodeURIComponent(symbol)}`;
-interface RowProps { row: StockRow; strategy?: Strategy; action?: (symbol: string) => React.ReactNode }
+interface RowProps { row: StockRow; strategy?: Strategy; action?: (symbol: string) => React.ReactNode; cols?: Column[] }
 
-const Row = memo(function Row({ row, strategy, action }: RowProps) {
+const Row = memo(function Row({ row, strategy, action, cols = COLUMNS }: RowProps) {
   const router = useRouter();
   return (
     <tr onClick={(e) => {
@@ -113,7 +114,7 @@ const Row = memo(function Row({ row, strategy, action }: RowProps) {
           <Flags row={row} />
         </span>
       </td>
-      {COLUMNS.map((c) => (
+      {cols.map((c) => (
         <td key={c.key} className={c.left ? "l" : undefined} title={c.title?.(row)}>{c.cell(row, strategy)}</td>
       ))}
       {action && <td>{action(row.symbol)}</td>}
@@ -126,9 +127,9 @@ const Card = memo(function Card({ row, strategy, action }: RowProps) {
     <li className="relative border-b border-line px-3 py-2.5 last:border-0">
       <div className="flex items-center gap-2">
         <span className="relative z-1"><Star symbol={row.symbol} size={18} /></span>
-        <Link href={href(row.symbol)} className="text-[15px] font-semibold after:absolute after:inset-0">{row.symbol}</Link>
+        <Link href={href(row.symbol)} className="text-[16px] font-semibold after:absolute after:inset-0">{row.symbol}</Link>
         <Flags row={row} />
-        <span className="ml-auto flex items-center gap-2"><Spark values={row.spark} /><Val className="text-[15px]">{price(row.price)}</Val></span>
+        <span className="ml-auto flex items-center gap-2"><Spark values={row.spark} /><Val className="text-[16px]">{price(row.price)}</Val></span>
         <span className="min-w-15 text-right"><Change value={row.change_pct} /></span>
       </div>
       <div className="mt-1 flex items-center justify-between gap-3">
@@ -148,12 +149,15 @@ const Card = memo(function Card({ row, strategy, action }: RowProps) {
 });
 
 /** Sortable, filterable stock list. `rows` arrive in rank order, which is the default sort. */
-export function StockTable({ rows, label, empty, strategy, action, filters: showFilters = true }: {
+export function StockTable({ rows, label, empty, strategy, action, filters: showFilters = true, columns }: {
   rows: StockRow[]; label: string; empty: React.ReactNode; strategy?: Strategy; filters?: boolean;
+  /** Show only these columns (ticker is always shown). */
+  columns?: SortKey[];
   action?: (symbol: string) => React.ReactNode;
 }) {
   const [sort, setSort] = useState<Sort | null>(null);
   const [filters, setFilters] = useState(NO_FILTERS);
+  const cols = useMemo(() => (columns ? COLUMNS.filter((c) => columns.includes(c.key)) : COLUMNS), [columns]);
   const wide = useMedia("(min-width: 768px)");
   const shown = useMemo(() => sortRows(filterRows(rows, filters, strategy), sort, strategy), [rows, filters, sort, strategy]);
 
@@ -187,11 +191,11 @@ export function StockTable({ rows, label, empty, strategy, action, filters: show
             <thead>
               <tr>
                 {heading("symbol", "Ticker", undefined, "pin l")}
-                {COLUMNS.map((c) => heading(c.key, c.label, c.hint, c.left ? "l" : undefined))}
+                {cols.map((c) => heading(c.key, c.label, c.hint, c.left ? "l" : undefined))}
                 {action && <th scope="col"><span className="sr-only">Actions</span></th>}
               </tr>
             </thead>
-            <tbody>{shown.map((r) => <Row key={r.symbol} row={r} strategy={strategy} action={action} />)}</tbody>
+            <tbody>{shown.map((r) => <Row key={r.symbol} row={r} strategy={strategy} action={action} cols={cols} />)}</tbody>
           </table>
         </div>
       ) : (

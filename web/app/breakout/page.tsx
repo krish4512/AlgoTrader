@@ -1,7 +1,5 @@
-import { ScannerView } from "@/components/scanner-view";
-
-export const metadata = { title: "Breakout" };
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <ScannerView strategy="breakout" />;
+  redirect("/scanners?s=breakout");
 }

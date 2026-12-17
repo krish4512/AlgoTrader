@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Intraday US stock scanner. Analysis only.",
 };
 
-export const viewport: Viewport = { themeColor: "#070a13", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#0c0d10", colorScheme: "dark" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

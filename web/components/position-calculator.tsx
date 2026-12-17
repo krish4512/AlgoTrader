@@ -65,7 +65,7 @@ export function PositionCalculator({ prefill, stacked = false }: { prefill?: Pre
         {current?.error && <Notice tone="bad">{current.error}</Notice>}
         {r && d && (
           <>
-            <p className="mb-2 text-[19px] font-semibold">{int(r.shares)} shares <span className="text-[13px] font-normal text-mute">{r.direction}</span></p>
+            <p className="mb-2 text-[20px] font-medium">{int(r.shares)} shares <span className="text-[13px] font-normal text-mute">{r.direction}</span></p>
             <Facts items={[
               ["Position value", usd(r.position_value)],
               ["Risk budget", usd(r.dollar_risk)],
