@@ -49,16 +49,19 @@ def test_scan_ranks_by_score():
 
 def test_three_research_checks():
     year = list(50 + 0.2 * np.arange(270))  # a year-long uptrend
-    calm, falling = rows(year), rows([200 - x for x in year])
     spike = [1e6] * 268 + [2e6, 1e6]
-    by = {k['key']: k for k in swing.checks(rows(year, spike), swing.market_trend(calm))}
+    by = {k['key']: k for k in swing.checks(rows(year, spike))}
     assert all(k['ok'] for k in by.values())
     assert by['high']['detail'].startswith('0.5% below the 52-week high') and '2.0x normal volume' in by['volume']['detail']
 
-    by = {k['key']: k for k in swing.checks(rows(year[:-15] + [year[-16] * 0.85] * 15), swing.market_trend(falling))}
-    assert not by['trend']['ok'] and 'below its 200-day average' in by['trend']['detail']  # weak market turns it red
+    by = {k['key']: k for k in swing.checks(rows(year[:-15] + [year[-16] * 0.85] * 15))}
     assert not by['high']['ok'] and not by['volume']['ok']
-    assert not swing.checks(rows(year[:100]), swing.market_trend(calm))[0]['ok']  # under 6 months: unknown
+    assert not swing.checks(rows(year[:100]))[0]['ok']  # under 6 months: unknown
+    # the same 12-month gain made in one jump, on mostly down days, is not steady
+    jumpy = [100 - 0.1 * i for i in range(130)] + [140 - 0.1 * i for i in range(140)]
+    trend = swing.checks(rows(jumpy))[0]
+    assert not trend['ok'] and trend['detail'].startswith('Up') and '0% up days' in trend['detail']
+    assert swing.market_trend(rows([200 - x for x in year]))[0] is False
     assert swing.market_trend(None) == (False, 'S&P 500 trend unavailable (not enough history)')
 
 

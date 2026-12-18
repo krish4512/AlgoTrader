@@ -34,8 +34,8 @@
   body {
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 13px;
-    line-height: 1.45;
+    font-size: 14.5px;
+    line-height: 1.5;
     font-variant-numeric: tabular-nums;
   }
   :focus-visible {
@@ -48,12 +48,12 @@
     cursor: pointer;
   }
   h1 {
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 500;
     line-height: 1.3;
   }
   h2 {
-    font-size: 14px;
+    font-size: 15.5px;
     font-weight: 500;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -86,8 +86,8 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 32px;
-    padding: 4px 12px;
+    min-height: 36px;
+    padding: 6px 14px;
     border: 1px solid var(--color-edge);
     border-radius: var(--radius-md);
     background: var(--color-raised);
@@ -112,8 +112,8 @@
   }
   /* Segmented choices: tabs, timeframes, chart layers. */
   .seg {
-    min-height: 28px;
-    padding: 4px 12px;
+    min-height: 32px;
+    padding: 4px 14px;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-md);
     color: var(--color-mute);
@@ -140,7 +140,7 @@
     }
   }
   .field {
-    min-height: 32px;
+    min-height: 36px;
     width: 100%;
     padding: 4px 8px;
     border: 1px solid var(--color-edge);
@@ -165,9 +165,9 @@
     padding: 0 4px;
     border: 1px solid currentColor;
     border-radius: var(--radius-sm);
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 500;
-    line-height: 16px;
+    line-height: 18px;
     white-space: nowrap;
   }
 
@@ -175,11 +175,12 @@
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
+    font-size: 15px;
     font-stretch: 75%;
     white-space: nowrap;
     th,
     td {
-      padding: 6px 8px;
+      padding: 11px 12px;
       border-bottom: 1px solid var(--color-line);
       text-align: right;
       vertical-align: middle;

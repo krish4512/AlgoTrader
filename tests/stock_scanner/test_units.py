@@ -4,18 +4,14 @@ import logging
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-import numpy as np
 import pytest
 from helpers import baseline, closes, ctx, daily, day
 
 from scanner import fundamentals
 from scanner.alerts import AlertConfig, AlertEngine, AlertRule, Observation
-from scanner.backtest import BacktestParams, Trade, metrics, simulate, verdict
 from scanner.config import Config, Settings
 from scanner.logs import JsonFormatter
 from scanner.ranking import News, pick_candidates, priority, score
-from scanner.risk import PositionRequest, position_size
-from scanner.rvol import OPEN_SLOT
 from scanner.universe import Asset, build_assets, classify, daily_reasons, parse_directory
 
 NOW = datetime(2026, 12, 8, 16, 0, tzinfo=timezone.utc)
@@ -96,21 +92,6 @@ def test_candidate_list_adapts_to_the_market():
     assert pick_candidates([('c', 40)], 5, 15, 55)[0] == []
 
 
-# --- risk ---
-def test_position_size():
-    r = position_size(PositionRequest(account_balance=50_000, risk_pct=0.5, entry=100, stop=98, target=None))
-    assert (r.dollar_risk, r.shares, r.position_value, r.target, r.potential_reward, r.rr) == (250, 125, 12_500, 104, 500, 2)
-    assert r.direction == 'long' and r.warnings == [] and r.daily_loss_limit == (500, 750)
-    s = position_size(PositionRequest(account_balance=10_000, risk_pct=2, entry=10, stop=10.1, target=9.95))
-    assert s.direction == 'short' and s.shares == 2000 and len(s.warnings) == 4
-
-
-@pytest.mark.parametrize('kw', [{'stop': 100}, {'target': 97}])
-def test_position_size_rejects_nonsense(kw):
-    with pytest.raises(ValueError):
-        position_size(PositionRequest(**{'account_balance': 1000, 'risk_pct': 1, 'entry': 100, 'stop': 98, **kw}))
-
-
 # --- alerts ---
 def obs(**kw):
     return Observation(**{'symbol': 'A', 'price': 10, 'rvol': 1.0, 'score': 0.0, 'vwap_side': 1, 'high': 11, 'low': 9, 'spike': 1.0,
@@ -181,71 +162,12 @@ def test_disabled_rule_and_config_merge():
     assert c.rules[0].thresholds == [4] and c.rules[0].label == 'Relative volume crosses'
 
 
-# --- backtest fills ---
-P = BacktestParams(slippage_bps=0)
-
-
-def fill(bars, d=1, stop=98.0, p=P):
-    return simulate(day(bars), OPEN_SLOT - 1, 144, d, stop, 4.0, p)
-
-
-def test_entry_is_the_next_open_and_target_pays_two_r():
-    t = fill([(100, 101, 99, 100.5, 1), (100.5, 104.5, 100, 104, 1)])
-    assert (t['entry'], t['target'], t['exit'], t['exit_reason'], t['r']) == (100, 104, 104, 'target', 2)
-    assert t['mae_r'] == 0.5
-
-
-def test_stop_first_when_one_bar_touches_both():
-    t = fill([(100, 105, 97, 104, 1)])
-    assert (t['exit_reason'], t['r'], t['mfe_r']) == ('stop', -1, 0)
-
-
-def test_gap_through_the_stop_fills_at_the_open():
-    assert fill([(100, 101, 99, 100, 1), (95, 96, 94, 95, 1)])['r'] == -2.5
-
-
-def test_short_time_exit_and_costs():
-    t = fill([(100, 100.5, 99, 99, 1)], d=-1, stop=102.0)
-    assert (t['exit_reason'], t['r']) == ('time', 0.5)
-    costly = fill([(100, 100.5, 99, 99, 1)], d=-1, stop=102.0, p=BacktestParams(slippage_bps=10, commission_per_share=0.01))
-    assert costly['r'] < 0.5 - 0.1
-
-
-def test_unusable_entries_are_skipped():
-    assert fill([(97, 98, 96, 97, 1)]) is None  # opened through the stop
-    assert fill([(110, 111, 109, 110, 1)]) is None  # more than one ATR from the stop
-    assert fill([]) is None
-
-
-def trade(r, d=1, **kw):
-    t = f'2026-12-{d:02d}T15:00:00'
-    return Trade(**{'symbol': 'A', 'day': date(2026, 12, d), 'strategy': 'vwap', 'code': 'c', 'signal': 's', 'direction': 'bullish',
-                    'minute': 400, 'signal_at': t, 'entry_at': t, 'exit_at': t, 'entry': 1, 'stop': 1, 'target': 1, 'exit': 1,
-                    'exit_reason': 'stop', 'r': r, 'mfe_r': 1, 'mae_r': 1, **kw})
-
-
-def test_metrics():
-    m = metrics([trade(2, 1), trade(-1, 2), trade(-1, 3), trade(2, 4)], 4)
-    assert (m['win_rate'], m['avg_r'], m['total_r'], m['profit_factor'], m['payoff_ratio'], m['max_drawdown_r']) == (50, .5, 2, 2, 2, 2)
-    assert metrics([], 4)['win_rate'] is None
-
-
-def test_verdict_needs_evidence():
-    rng = np.random.default_rng(0)
-
-    def level(mean, n=20):
-        ts = [trade(float(r), 1 + i % n) for i, r in enumerate(rng.normal(mean, 1, 400))]
-        return verdict(metrics(ts, n), n)['level']
-    assert (level(0.5), level(-0.5), level(0.0)) == ('positive', 'negative', 'inconclusive')
-    assert verdict(metrics([trade(2, i + 1) for i in range(20)], 20), 20)['level'] == 'insufficient'
-
-
 # --- safety ---
 def test_the_package_has_no_way_to_place_an_order():
     for f in Path('scanner').rglob('*.py'):
         src = f.read_text()
         assert '/v2/orders' not in src and 'submit_order' not in src
-        if f.name in ('alpaca.py', 'market.py', 'engine.py', 'views.py', 'backtest.py', 'fundamentals.py'):
+        if f.name in ('alpaca.py', 'market.py', 'engine.py', 'views.py', 'fundamentals.py'):
             calls = {n.func.attr for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
             assert not calls & {'post', 'patch', 'put_order', 'request', 'delete'}, f.name
 
@@ -267,28 +189,3 @@ def test_config_never_reveals_secrets_and_normalises_urls(monkeypatch):
         Config(_env_file=None, apca_data_feed='otc')
 
 
-async def test_background_requests_leave_room_for_the_scanner(monkeypatch):
-    import asyncio
-
-    import scanner.alpaca as A
-    c = A.AlpacaClient(Config(_env_file=None, apca_rate_limit_per_min=10))
-    slept = []
-
-    async def sleep(s):
-        slept.append(s)
-        c._sent.clear()
-    monkeypatch.setattr(A.asyncio, 'sleep', sleep)
-
-    async def fill(background, n):
-        A.BACKGROUND.set(background)
-        for _ in range(n):
-            await c._slot()
-    await asyncio.create_task(fill(True, 5))
-    assert slept == []
-    await asyncio.create_task(fill(True, 1))
-    assert len(slept) == 1  # background stops at half the limit
-    c._sent.clear()
-    slept.clear()
-    await asyncio.create_task(fill(False, 10))
-    assert slept == []
-    await c.close()

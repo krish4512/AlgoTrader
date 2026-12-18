@@ -4,10 +4,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import multiprocessing
 import re
 from collections.abc import AsyncIterator
-from concurrent.futures import ProcessPoolExecutor
 from contextlib import asynccontextmanager
 from typing import Annotated, Any, Literal
 
@@ -17,14 +15,13 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
-from . import backtest, logs, swing, views
+from . import logs, swing, views
 from .alerts import AlertConfig
 from .alpaca import AlpacaClient, AlpacaError
 from .bars import plain
 from .config import Config, Settings
 from .engine import Engine, stamp
 from .market import MARKET
-from .risk import DAILY_LOSS_RANGE, RISK_RANGE, PositionRequest, PositionResult, position_size
 from .store import Conflict, NotFound
 
 log = logging.getLogger(__name__)
@@ -63,13 +60,10 @@ def create_app(cfg: Config | None = None, client: AlpacaClient | None = None) ->
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.engine = e = Engine(cfg, client)
-        app.state.backtest = None
         log.info('starting', extra={'feed': cfg.feed.name, 'configured': cfg.configured, 'simulated': cfg.simulated,
                                     'database': e.store.kind})
         await e.start()
         yield
-        if app.state.backtest:
-            app.state.backtest.cancel()
         await e.stop()
 
     app = FastAPI(title='AlgoTrader stock scanner', description='Discovery and analysis only. This API cannot place orders.',
@@ -224,59 +218,6 @@ def create_app(cfg: Config | None = None, client: AlpacaClient | None = None) ->
             raise HTTPException(422, str(x)) from x
         await e.apply_settings(new)
         return new.fields()
-
-    @app.get('/api/risk/defaults')
-    async def risk_defaults(e: E) -> dict[str, Any]:
-        return {'risk_pct': RISK_RANGE[0], 'risk_pct_range': RISK_RANGE, 'daily_loss_pct_range': DAILY_LOSS_RANGE,
-                'min_rr': e.settings.min_rr}
-
-    @app.post('/api/risk/position-size')
-    async def size(e: E, body: PositionRequest) -> PositionResult:
-        try:
-            return position_size(body, e.settings.min_rr)
-        except ValueError as x:
-            raise HTTPException(422, str(x)) from x
-
-    # --- backtests ---
-    def run_view(r: dict[str, Any]) -> dict[str, Any]:
-        return {**r, 'created_at': stamp(r['created_at'])}
-
-    @app.get('/api/backtests')
-    async def runs(e: E) -> list[dict[str, Any]]:
-        return [run_view(r) for r in await e.store.backtests()]
-
-    @app.get('/api/backtests/{id}')
-    async def one_run(e: E, id: int) -> dict[str, Any]:
-        rows = await e.store.backtests(id)
-        if not rows:
-            raise NotFound('No such backtest')
-        return run_view(rows[0])
-
-    @app.post('/api/backtests', status_code=202)
-    async def start_run(e: E, body: backtest.BacktestParams) -> dict[str, Any]:
-        if app.state.backtest and not app.state.backtest.done():
-            raise Conflict('A backtest is already running')
-        if not cfg.configured:
-            raise HTTPException(503, 'Alpaca credentials are not set')
-        id = await e.store.create_backtest(body.model_dump(), cfg.simulated)
-
-        async def job() -> None:
-            async def progress(text: str) -> None:
-                await e.store.update_backtest(id, status='running', progress=text)
-            loop = asyncio.get_running_loop()
-            try:
-                # A separate process, so the analysis does not slow the live scanner or the API.
-                with ProcessPoolExecutor(1, mp_context=multiprocessing.get_context('spawn')) as pool:
-                    result = await backtest.run(e.market, body, e.settings, progress,
-                                                lambda fn, *a: loop.run_in_executor(pool, fn, *a))
-                await e.store.update_backtest(id, status='done', progress=None, result=result)
-            except Exception as x:
-                log.exception('backtest failed')
-                await e.store.update_backtest(id, status='error', error=f'{type(x).__name__}: {x}')
-            finally:
-                e.market.progress = None
-        app.state.backtest = asyncio.create_task(job())
-        return run_view((await e.store.backtests(id))[0])
 
     # --- live updates ---
     @app.websocket('/ws')

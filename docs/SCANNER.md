@@ -8,7 +8,7 @@ cancel an order (a test enforces this), and every entry, stop and target it show
 Alpaca REST + stream ─┐
 Nasdaq symbol list ───┼─> scanner/ (FastAPI, port 8010) ──REST + WebSocket──> web/ (Next.js, port 3000)
 SEC filings (opt.) ───┘        │
-                               ├── PostgreSQL (or SQLite): history cache, watchlists, alerts, settings, backtests
+                               ├── PostgreSQL (or SQLite): history cache, watchlists, alerts, settings
                                └── Redis (optional): latest scan and alert state, so restarts are seamless
 ```
 
@@ -175,30 +175,11 @@ and the last copy is kept if a refresh fails. With simulated data, only the simu
 
 The catalyst score still uses Alpaca news only, because that one request covers every candidate at once.
 
-## Backtest
-
-The Backtest page replays the live scanner code over past sessions, on data available at each 5-minute close:
-
-- The universe is decided for each day from the days before it, and is a random sample of everything ever
-  eligible, including delisted stocks where Alpaca has their data.
-- Each trade enters at the next bar's open plus slippage, with the plan's invalidation as stop and a fixed R
-  target, and exits by 15:55. If one bar touches both stop and target, the stop counts; a gap through the stop
-  fills at the open.
-- Reports cover in-sample and later out-of-sample periods with a 95% interval for mean R (bootstrapped by
-  session), broken down by strategy, signal and time of day.
-- The verdict refuses to call anything profitable without at least 100 out-of-sample trades whose interval
-  excludes zero.
-- It runs in a separate process, and its downloads use at most half the request budget.
-
-The simulator acts as a control: on its driftless random walk, 4,454 trades with zero costs averaged
-+0.007R (95% interval −0.05 to +0.07). That is no edge, as it should be, which shows the engine does not
-leak future data.
-
 ## API
 
 `GET /api/health` (liveness), `GET /api/health/ready` (503 until database, Alpaca and universe are ready),
 `/api/status`, `/api/scan`, `/api/search`, `/api/stocks/{symbol}`, `/api/stocks/{symbol}/chart?tf=1|5|15`,
-`/api/calendar`, watchlists, alerts and alert config, settings, `/api/risk/position-size`, backtests and `WS /ws`. Full shapes
+`/api/calendar`, watchlists, alerts and alert config, settings, `/api/swing` and `WS /ws`. Full shapes
 are in `web/lib/types.ts`, and OpenAPI is at `http://localhost:8010/docs`. The API binds to localhost in Docker; writes
 and the WebSocket only accept origins listed in `WEB_ORIGINS`.
 
@@ -220,13 +201,10 @@ environment: `pip install -r requirements.txt pytest && pytest tests/test_trader
 
 - **Free plan:** data is either 15 minutes late (`delayed_sip`) or IEX-only (`iex`). Only 30 stream symbols, so
   only the top ~15 candidates get tick-level prices; the rest update once a minute.
-- **One process:** the engine runs inside the API process, so run one worker. A backtest can make the API pause
-  for up to about 1.5 s while it hands data to its worker process.
+- **One process:** the engine runs inside the API process, so run one worker.
 - **Market cap and float** need `SEC_USER_AGENT` and are missing for ADRs, multi-class companies and recent
   IPOs. Float is the SEC's dollar figure, not a share count.
 - **Halts** only show on the unlimited plan (the status channel would use up the free plan's symbols).
-- **Backtest:** no historical spreads or market caps, split-adjusted prices, free borrow for shorts, and stocks
-  with no remaining Alpaca history are missing (some survivorship bias).
 - **Database schema** is created on startup, with no migration tool yet.
 - **Real Alpaca:** the endpoints, entitlements and limits come from Alpaca's docs and an earlier probe of this
   account. Everything was exercised end to end against the simulator, but not yet against live Alpaca from this

@@ -6,10 +6,11 @@ Uses only completed sessions (the daily history the universe is built from), so 
   Pullback   in a trend, the last 3 sessions touched the 20-day average and the last close turned back with the trend
 Plans: entry at the last close, stop 2 ATR away, target 2R. Indicative only, like the intraday plans.
 
-Buy setups also get three research checks, each green or red:
-  Trend      up over 12 months skipping the last one (Jegadeesh & Titman 1993; Moskowitz, Ooi & Pedersen 2012),
-             with the S&P 500 above its 200-day average, since momentum crashes in falling, volatile markets
-             (Daniel & Moskowitz 2016)
+Buy setups also get three research checks, each green or red. The S&P 500 against its 200-day average is reported
+once for the page, since momentum crashes in falling markets (Daniel & Moskowitz 2016).
+  Steady     up over 12 months skipping the last one (Jegadeesh & Titman 1993), with the gain built from more up
+             days than down days: momentum from many small moves lasts, momentum from a few jumps fades
+             ("Frog in the Pan", Da, Gurun & Warachka 2014)
   Near high  within 10% of the 52-week high (George & Hwang 2004); nearness to the low predicts nothing
   Volume     a session in the last 5 at 1.5x or more the prior 50-session average (Gervais, Kaniel & Mingelgrin 2001)
 """
@@ -41,19 +42,23 @@ def market_trend(rows: np.ndarray | None) -> tuple[bool, str]:
     return bool(above), f'S&P 500 is {"above" if above else "below"} its 200-day average'
 
 
-def checks(rows: np.ndarray, market: tuple[bool, str]) -> list[dict[str, Any]]:
+def checks(rows: np.ndarray) -> list[dict[str, Any]]:
     """The three research checks for a buy setup, as [{key, label, ok, detail}]."""
     h, c, v = rows[:, 2], rows[:, 4], rows[:, 5]
     out = []
     n = min(len(c) - 1, YEAR)
     if n >= 6 * MONTH:
-        ret = (c[-MONTH - 1] / c[-1 - n] - 1) * 100
+        window = c[-1 - n:-MONTH]
+        ret = (window[-1] / window[0] - 1) * 100
+        moves = np.diff(window)
+        up, down = (moves > 0).mean() * 100, (moves < 0).mean() * 100
         span = '12 months' if n == YEAR else f'{n // MONTH} months (all the history there is)'
-        ok = bool(ret > 0 and market[0])
-        detail = f'{"Up" if ret > 0 else "Down"} {abs(ret):.0f}% over the past {span}, not counting the last month. {market[1]}.'
+        ok = bool(ret > 0 and up > down)
+        detail = (f'{"Up" if ret > 0 else "Down"} {abs(ret):.0f}% over the past {span}, not counting the last month, '
+                  f'with {up:.0f}% up days and {down:.0f}% down days. Green when up, with more up days than down days.')
     else:
         ok, detail = False, 'Less than 6 months of history, so the long-term trend is unknown.'
-    out.append({'key': 'trend', 'label': 'Long-term uptrend in a healthy market', 'ok': ok, 'detail': detail})
+    out.append({'key': 'trend', 'label': 'Steady 12-month uptrend', 'ok': ok, 'detail': detail})
 
     high = h[-YEAR:].max()
     below = (1 - c[-1] / high) * 100
@@ -109,10 +114,9 @@ def setup(rows: np.ndarray) -> dict[str, Any] | None:
 
 def scan(daily: dict[str, np.ndarray], names: dict[str, str], market: np.ndarray | None = None) -> list[dict[str, Any]]:
     """Every symbol with a setup: buy setups with the most green checks first, then by score."""
-    trend = market_trend(market)
     out = []
     for x, rows in daily.items():
         if s := setup(rows):
-            found = checks(rows, trend) if s['direction'] == 'long' else []
+            found = checks(rows) if s['direction'] == 'long' else []
             out.append({'symbol': x, 'name': names.get(x, x), **s, 'checks': found, 'green': sum(k['ok'] for k in found)})
     return sorted(out, key=lambda r: (-r['green'], -r['score'], r['symbol']))

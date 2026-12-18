@@ -7,7 +7,6 @@ import random
 import time
 from collections import deque
 from collections.abc import AsyncIterator, Iterable
-from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Any
 
@@ -17,9 +16,6 @@ from .config import Config
 
 log = logging.getLogger(__name__)
 RETRIES = 5
-# Set in a task (the backtest) whose requests should leave room for the live scanner.
-BACKGROUND: ContextVar[bool] = ContextVar('background', default=False)
-BACKGROUND_SHARE = 0.5
 
 
 class AlpacaError(Exception):
@@ -67,7 +63,7 @@ class AlpacaClient:
             now = time.monotonic()
             while self._sent and now - self._sent[0] > 60:
                 self._sent.popleft()
-            cap = self.cfg.apca_rate_limit_per_min * (BACKGROUND_SHARE if BACKGROUND.get() else 1)
+            cap = self.cfg.apca_rate_limit_per_min
             while len(self._sent) >= cap:
                 await asyncio.sleep(max(0.0, 60 - (now - self._sent[0])) + 0.05)
                 now = time.monotonic()

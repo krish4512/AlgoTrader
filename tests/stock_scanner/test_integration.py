@@ -13,10 +13,9 @@ from starlette.websockets import WebSocketDisconnect
 
 import scanner.alpaca
 import scanner.stream
-from scanner import backtest, views
+from scanner import views
 from scanner.alpaca import AlpacaError, AuthError, SubscriptionError
 from scanner.api import create_app
-from scanner.config import Settings
 from scanner.engine import Engine, parse_time
 
 
@@ -254,22 +253,6 @@ async def test_alerts_are_stored_once(sim, tmp_path):
             last[k] = a['at']
 
 
-# --- backtest ---
-async def test_backtest_finds_no_edge_in_a_random_walk(sim, tmp_path):
-    s = sim(stocks=40, days=110)
-    async with engine(s.config(tmp_path), tick=False) as e:
-        async def progress(_):
-            pass
-        r = await backtest.run(e.market, backtest.BacktestParams(sessions=15, max_symbols=40, slippage_bps=0), Settings(), progress,
-                               asyncio.to_thread)
-        a = r['overall']['all']
-        assert a['trades'] > 100 and a['avg_r_ci'][0] < 0 < a['avg_r_ci'][1]
-        assert r['verdict']['level'] in ('insufficient', 'inconclusive') and r['last_session'] == '2026-12-07'
-        assert a['trades'] == sum(x['metrics']['trades'] for x in r['by_time']) == sum(x['metrics']['trades'] for x in r['by_signal'])
-        assert a['trades'] == r['overall']['in_sample']['trades'] + r['overall']['out_of_sample']['trades']
-        json.dumps(r, allow_nan=False)
-
-
 # --- HTTP API ---
 def wait_ready(c):
     for _ in range(300):
@@ -328,10 +311,6 @@ def test_api(sim, tmp_path):
         cfg = c.get('/api/alerts/config').json()
         cfg['scope'] = 'watchlist'
         assert c.put('/api/alerts/config', json=cfg).json() == cfg and isinstance(c.get('/api/alerts').json(), list)
-        # risk
-        r = c.post('/api/risk/position-size', json={'account_balance': 50_000, 'risk_pct': 0.25, 'entry': 50, 'stop': 49})
-        assert r.json()['shares'] == 125
-        assert c.post('/api/risk/position-size', json={'account_balance': 1, 'risk_pct': 1, 'entry': 5, 'stop': 5}).status_code == 422
         # another website cannot write
         assert c.post('/api/watchlists', json={'name': 'x'}, headers={'origin': 'https://evil.example'}).status_code == 403
         assert c.post('/api/watchlists', json={'name': 'x'}, headers={'origin': 'http://localhost:3000'}).status_code == 201
@@ -361,6 +340,5 @@ def test_unconfigured_app_starts_and_says_so(tmp_path, monkeypatch):
         st = c.get('/api/status').json()
         assert (st['rest']['state'], st['feed']['mode']) == ('unconfigured', 'unavailable')
         assert c.get('/api/health/ready').status_code == 503 and c.get('/api/stocks/AAPL').status_code == 503
-        assert c.post('/api/backtests', json={}).status_code == 503
 
 
