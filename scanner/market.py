@@ -25,7 +25,7 @@ from .store import Store
 from .universe import Asset, Daily, build_assets, daily_funnel, daily_reasons, parse_directory
 
 log = logging.getLogger(__name__)
-HISTORY_DAYS, EMA_SESSIONS = 100, 3
+EMA_SESSIONS = 3
 DAILY_DAYS = 380  # a year of sessions for the swing checks (12-month trend, 52-week high, S&P 500 200-day)
 MARKET = 'SPY'
 INDICES = {'SPY': 'S&P 500', 'QQQ': 'Nasdaq 100', 'IWM': 'Russell 2000', 'DIA': 'Dow 30'}

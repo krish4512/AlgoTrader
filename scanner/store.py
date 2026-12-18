@@ -36,10 +36,6 @@ alerts = sa.Table('alerts', meta, sa.Column('id', PK, primary_key=True, autoincr
                   sa.Column('rule', sa.String(32), nullable=False), sa.Column('title', sa.String(120), nullable=False),
                   sa.Column('message', sa.Text, nullable=False), sa.Column('direction', sa.String(8), nullable=False),
                   sa.Column('price', sa.Float))
-backtests = sa.Table('backtests', meta, sa.Column('id', PK, primary_key=True, autoincrement=True),
-                     sa.Column('created_at', TS, nullable=False), sa.Column('status', sa.String(8), nullable=False),
-                     sa.Column('progress', sa.Text), sa.Column('params', sa.JSON, nullable=False), sa.Column('error', sa.Text),
-                     sa.Column('simulated', sa.Boolean, nullable=False), sa.Column('result', sa.JSON))
 
 
 class NotFound(LookupError):
@@ -83,9 +79,6 @@ class Store:
         async with self.engine.begin() as c:
             if not (await c.execute(sa.select(watchlists.c.id).where(watchlists.c.is_favorites))).first():
                 await c.execute(watchlists.insert().values(name='Favorites', is_favorites=True))
-            # A run cannot outlive the process that was computing it.
-            await c.execute(backtests.update().where(backtests.c.status.in_(['queued', 'running']))
-                            .values(status='error', error='Interrupted by a restart'))
 
     async def close(self) -> None:
         await self.engine.dispose()
@@ -220,21 +213,3 @@ class Store:
         async with self.engine.connect() as c:
             rows = (await c.execute(sa.select(alerts).order_by(alerts.c.id.desc()).limit(limit))).mappings().all()
         return [{**r, 'at': utc(r['at'])} for r in rows]
-
-    # --- backtests ---
-    async def create_backtest(self, params: dict[str, Any], simulated: bool) -> int:
-        async with self.engine.begin() as c:
-            return (await c.execute(backtests.insert().values(
-                created_at=datetime.now(timezone.utc), status='queued', params=params, simulated=simulated,
-            ).returning(backtests.c.id))).scalar_one()
-
-    async def update_backtest(self, id: int, **kw: Any) -> None:
-        async with self.engine.begin() as c:
-            await c.execute(backtests.update().where(backtests.c.id == id).values(**kw))
-
-    async def backtests(self, id: int | None = None) -> list[dict[str, Any]]:
-        cols = [c for c in backtests.c if id is not None or c.name != 'result']
-        q = sa.select(*cols).order_by(backtests.c.id.desc()).limit(50)
-        async with self.engine.connect() as c:
-            rows = (await c.execute(q if id is None else q.where(backtests.c.id == id))).mappings().all()
-        return [{'result': None, **r, 'created_at': utc(r['created_at'])} for r in rows]

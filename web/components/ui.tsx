@@ -12,8 +12,6 @@ const ICONS = {
   vwap: "M2 9c3-5 5-5 7-2s3 2 5-1M2 13h12",
   watchlist: "M2 4h1M2 8h1M2 12h1M5 4h9M5 8h9M5 12h9",
   alerts: "M4 11V7a4 4 0 018 0v4l1 1H3zM7 14h2",
-  backtest: "M8 2a6 6 0 106 6M8 5v3l2 2M14 2v4h-4",
-  risk: "M3 2h10v12H3zM5 4h6v2H5zM5 9h1M8 9h1M5 12h1M8 12h1M11 9v3",
   settings: "M2 4h7M12 4h2M2 8h2M7 8h7M2 12h6M11 12h3M9 2v4M4 6v4M8 10v4",
   external: "M9 2h5v5M14 2L7 9M6 3H2v11h11v-4",
   search: "M7 2a5 5 0 100 10A5 5 0 007 2zM11 11l3 3",
@@ -86,11 +84,11 @@ export function Panel({ title, aside, children, pad = true, className = "" }: {
 }) {
   return (
     <section className={`panel min-w-0 ${className}`}>
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-3 py-1.5">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2">
         <h2>{title}</h2>
         {aside}
       </div>
-      <div className={pad ? "p-3" : ""}>{children}</div>
+      <div className={pad ? "p-4" : ""}>{children}</div>
     </section>
   );
 }
@@ -131,7 +129,7 @@ export function Facts({ items }: { items: [string, React.ReactNode, string?][] }
   return (
     <dl>
       {items.map(([label, value, title], i) => (
-        <div key={i} title={title} className="flex justify-between gap-4 border-b border-line py-1 last:border-0">
+        <div key={i} title={title} className="flex justify-between gap-4 border-b border-line py-2 last:border-0">
           <dt className="text-mute">{label}</dt>
           <dd className="text-right">{value}</dd>
         </div>
@@ -161,7 +159,7 @@ export function Funnel({ steps }: { steps: FunnelStep[] }) {
   );
 }
 
-export function Spark({ values, width = 56, height = 18 }: { values: number[]; width?: number; height?: number }) {
+export function Spark({ values, width = 56, height = 18, tone = "text-mute" }: { values: number[]; width?: number; height?: number; tone?: string }) {
   if (values.length < 2) return <span className="inline-block" style={{ width, height }} />;
   const lo = Math.min(...values);
   const span = Math.max(...values) - lo || 1;
@@ -169,7 +167,7 @@ export function Spark({ values, width = 56, height = 18 }: { values: number[]; w
     .map((v, i) => `${((i / (values.length - 1)) * width).toFixed(1)},${(height - 1 - ((v - lo) / span) * (height - 2)).toFixed(1)}`)
     .join(" ");
   return (
-    <svg width={width} height={height} aria-hidden="true" className="inline-block shrink-0 text-mute">
+    <svg width={width} height={height} aria-hidden="true" className={`inline-block shrink-0 ${tone}`}>
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.2" />
     </svg>
   );

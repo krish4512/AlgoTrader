@@ -2,7 +2,7 @@
 
     python tests/stock_scanner/simulator.py --at 10:45          (see docs/SCANNER.md)
 
-Prices are a seeded random walk with no drift, so no strategy can have an edge here; a backtest that finds one is broken.
+Prices are a seeded random walk with no drift.
 It enforces the rules the real API does: credentials, the Basic plan's feed limits, paging, and the stream symbol cap.
 The scanner shows a SIMULATED DATA banner whenever it is pointed at anything other than alpaca.markets.
 """

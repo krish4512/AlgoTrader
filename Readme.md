@@ -4,8 +4,8 @@
 
 ## Stock day-trading scanner
 
-A scanner for intraday momentum, breakout and VWAP setups across US stocks, with a web dashboard, charts,
-alerts and a backtester. It is analysis only and cannot place orders. Setup and details: [docs/SCANNER.md](docs/SCANNER.md).
+A scanner for intraday momentum, breakout and VWAP setups and daily swing setups across US stocks, with a web
+dashboard, charts and alerts. It is analysis only and cannot place orders. Setup and details: [docs/SCANNER.md](docs/SCANNER.md).
 
 ```bash
 cp .env.example .env   # add Alpaca keys

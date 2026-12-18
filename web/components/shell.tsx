@@ -14,8 +14,6 @@ const NAV: [string, string, IconName][] = [
   ["/", "Dashboard", "dashboard"],
   ["/scanners", "Scanners", "momentum"],
   ["/swing", "Swing", "breakout"],
-  ["/backtest", "Backtest", "backtest"],
-  ["/risk", "Position size", "risk"],
   ["/settings", "Settings", "settings"],
 ];
 const CRYPTO_URL = process.env.NEXT_PUBLIC_CRYPTO_DASHBOARD_URL ?? "http://127.0.0.1:8000";

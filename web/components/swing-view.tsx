@@ -9,7 +9,7 @@ import { Change, DirectionMark, Panel, Pending, Spark } from "./ui";
 
 const KINDS: [string, string][] = [["all", "All"], ["pullback", "Pullbacks"], ["breakout", "Breakouts"]];
 const WHY: Record<SwingCheck["key"], string> = {
-  trend: "Stocks up over the past year tend to keep rising for months, but this breaks down in falling markets (Jegadeesh & Titman 1993; Moskowitz, Ooi & Pedersen 2012; Daniel & Moskowitz 2016).",
+  trend: "Stocks up over the past year tend to keep rising for months (Jegadeesh & Titman 1993), and more so when the gain came gradually over many small up days rather than a few big jumps (Da, Gurun & Warachka 2014).",
   high: "Stocks near their 52-week high tend to keep outperforming, as traders are slow to push past the old high (George & Hwang 2004).",
   volume: "An unusual spike in volume brings a stock to more investors' attention and tends to precede higher returns over the next weeks (Gervais, Kaniel & Mingelgrin 2001).",
 };
@@ -33,12 +33,44 @@ function Checks({ s }: { s: SwingSetup }) {
   );
 }
 
+/** The daily swing numbers for one stock, shown beside its price on the stock page. */
+export function SwingFacts({ symbol }: { symbol: string }) {
+  const { data } = useApi<SwingScan>("/swing", 10 * 60_000);
+  const s = data?.candidates.find((c) => c.symbol === symbol);
+  if (!s) return null;
+  const facts: [string, React.ReactNode, string, string][] = [
+    ["Close", price(s.close), `Last daily close, ${isoDay(s.as_of)}`, "text-[#7cc4fa]"],
+    ["30 days", <Spark key="s" values={s.spark} width={72} height={22} tone="text-[#c4a7ff]" />, "Last 30 daily closes", "text-[#c4a7ff]"],
+    ["20-day", signedPct(s.return_20d_pct), "Move over the last 20 sessions", s.return_20d_pct >= 0 ? "text-up" : "text-down"],
+    ["Stop", price(s.stop), "2 ATR from the close: where the idea is wrong", "text-down"],
+    ["Target", price(s.target), "Twice the risk from the close", "text-up"],
+    ["Score", s.score, "Swing score", "text-[#f5c451]"],
+  ];
+  return (
+    <Link href="/swing" title={`Swing setup: ${s.label}`}
+      className="ml-auto flex items-stretch divide-x divide-acc/25 rounded-md border border-acc/40 bg-acc/10 transition-colors hover:border-acc/70">
+      <span className="flex items-center px-4 text-[15px] font-medium text-acc">Swing</span>
+      {facts.map(([label, value, title, tone]) => (
+        <span key={label} title={title} className={`flex flex-col justify-center px-4 py-2 ${tone}`}>
+          <span className="text-[13px] font-medium">{label}</span>
+          <span className="text-[16px] font-medium tabular-nums">{value}</span>
+        </span>
+      ))}
+    </Link>
+  );
+}
+
 function Row({ s, open, toggle }: { s: SwingSetup; open: boolean; toggle: () => void }) {
   const href = `/stock/${encodeURIComponent(s.symbol)}`;
   return (
     <tr className="cursor-pointer hover:bg-raised" onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button")) toggle(); }}>
       <td className="l">
-        <span className="flex items-center gap-2"><Star symbol={s.symbol} /><Link href={href} className="font-semibold hover:underline">{s.symbol}</Link></span>
+        <span className="flex items-center gap-2"><Star symbol={s.symbol} /><Link href={href} className="font-semibold hover:underline">{s.symbol}</Link>
+          <a href={`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(s.symbol)}`} target="_blank" rel="noopener noreferrer"
+            title={`Open ${s.symbol} on TradingView`} aria-label={`Open ${s.symbol} on TradingView in a new tab`}
+            className="inline-flex size-5 items-center justify-center rounded-full border border-edge text-[10px] text-mute transition-colors hover:border-acc hover:text-ink">
+            <svg viewBox="0 0 16 16" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M6 3h7v7M13 3 3 13" /></svg>
+          </a></span>
       </td>
       <td className="l"><span className="block max-w-40 truncate text-mute" title={s.name}>{s.name}</span></td>
       <td className="l">
@@ -48,18 +80,12 @@ function Row({ s, open, toggle }: { s: SwingSetup; open: boolean; toggle: () => 
           <span className="ml-1 text-mute">{s.checks.length ? `${s.green}/3` : ""}</span>
         </button>
       </td>
-      <td>{price(s.close)}</td>
       <td><Change value={s.change_pct} /></td>
-      <td title="Last 30 daily closes"><Spark values={s.spark} width={64} /></td>
-      <td title="Move over the last 20 sessions">{signedPct(s.return_20d_pct)}</td>
       <td className="l">
         <span className="inline-flex items-center gap-1.5" title={`Volume ${times(s.volume_ratio)} its 20-day average`}>
           <DirectionMark direction={s.direction === "long" ? "bullish" : "bearish"} />{s.label}
         </span>
       </td>
-      <td title="2 ATR from the close: where the idea is wrong">{price(s.stop)}</td>
-      <td title="Twice the risk from the close">{price(s.target)}</td>
-      <td className="font-semibold">{s.score}</td>
     </tr>
   );
 }
@@ -106,15 +132,15 @@ export function SwingView() {
             <table className="tbl">
               <thead>
                 <tr>
-                  <th className="l">Ticker</th><th className="l">Company</th><th className="l" title="Trend, 52-week high, volume. Click a row for details">Checks</th><th>Close</th><th>Day</th><th>30 days</th>
-                  <th>20-day</th><th className="l">Setup</th><th>Stop</th><th>Target</th><th>Score</th>
+                  <th className="l">Ticker</th><th className="l">Company</th><th className="l" title="Trend, 52-week high, volume. Click a row for details">Checks</th><th>Day</th>
+                  <th className="l">Setup</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((s) => (
                   <Fragment key={s.symbol}>
                     <Row s={s} open={open === s.symbol} toggle={() => setOpen(open === s.symbol ? null : s.symbol)} />
-                    {open === s.symbol && <tr><td colSpan={11} className="l bg-panel p-3 whitespace-normal"><Checks s={s} /></td></tr>}
+                    {open === s.symbol && <tr><td colSpan={5} className="l bg-panel p-3 whitespace-normal"><Checks s={s} /></td></tr>}
                   </Fragment>
                 ))}
               </tbody>

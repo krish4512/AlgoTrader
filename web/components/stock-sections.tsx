@@ -4,7 +4,7 @@ import type { Evidence, Signal, StockRow, TradePlan } from "@/lib/types";
 import { Star } from "./stock-table";
 import { Badge, Change, DirectionMark, Icon, Notice, Panel, PRIORITY, STRATEGIES, Val } from "./ui";
 
-export function Quote({ row, asOf }: { row: StockRow; asOf: string | null }) {
+export function Quote({ row, asOf, aside }: { row: StockRow; asOf: string | null; aside?: React.ReactNode }) {
   const facts: [string, string, string?][] = [
     ["Relative volume", times(row.rvol), `Same time of day, from ${row.rvol_sample} prior sessions`],
     ["Daily RVOL", times(row.rvol_daily), "Volume so far against a full average day"],
@@ -26,11 +26,14 @@ export function Quote({ row, asOf }: { row: StockRow; asOf: string | null }) {
         {row.halted && <Badge tone="bad">TRADING HALTED</Badge>}
       </div>
       <div className="live">
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
-          <span className="text-[28px] leading-9 font-medium"><Val>{price(row.price)}</Val></span>
-          <span className="text-[16px]"><Change value={row.change_pct} /></span>
-          <span className="text-mute">Price at {stampET(row.price_time)}. Analysis as of {stampET(asOf)}.</span>
-        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="flex flex-wrap items-baseline gap-x-3">
+            <span className="text-[28px] leading-9 font-medium"><Val>{price(row.price)}</Val></span>
+            <span className="text-[16px]"><Change value={row.change_pct} /></span>
+            <span className="text-mute">Price at {stampET(row.price_time)}. Analysis as of {stampET(asOf)}.</span>
+          </p>
+          {aside}
+        </div>
         <dl className="mt-3 grid grid-cols-2 rounded-lg border border-line bg-panel py-1 sm:grid-cols-3 lg:grid-cols-5">
           {facts.map(([label, value, title]) => (
             <div key={label} title={title} className="px-3 py-1.5">

@@ -1,8 +1,7 @@
 """Everything the scanners know about one symbol at one moment.
 
-The live engine and the backtest both build a Context through `build`, so a signal means the same
-thing in both. Only bars that finished at or before `minute` count as closed candles, which is what
-keeps look-ahead out of the backtest.
+The live engine builds a Context through `build`. Only bars that finished at or before `minute` count as
+closed candles.
 """
 from __future__ import annotations
 
@@ -153,7 +152,7 @@ def build(symbol: str, grid: Grid, minute: int, phase: str, close_min: int, dail
     """`grid` is today's 5-minute grid. Slots ending after `minute` are ignored for candles.
 
     `price`, `volume`, `session_volume` and `vwap_now` let the live engine add the minutes inside the unfinished
-    5-minute bar; the backtest leaves them out and uses closed bars only.
+    5-minute bar; without them only closed bars count.
     `prior_closes` are regular-session 5-minute closes of recent sessions, to warm up the moving averages.
     """
     end = close_min - START_MIN

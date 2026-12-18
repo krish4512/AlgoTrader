@@ -313,106 +313,6 @@ export interface SettingField {
   max: number | null;
 }
 
-export interface RiskDefaults {
-  risk_pct: number;
-  risk_pct_range: [number, number];
-  daily_loss_pct_range: [number, number];
-  min_rr: number;
-}
-export interface PositionRequest {
-  account_balance: number;
-  risk_pct: number;
-  entry: number;
-  stop: number;
-  target: number | null; // null = use min_rr multiple
-}
-export interface PositionResult {
-  direction: "long" | "short";
-  dollar_risk: number; // risk budget
-  risk_per_share: number;
-  shares: number;
-  position_value: number;
-  actual_risk: number;
-  target: number;
-  potential_reward: number;
-  rr: number;
-  daily_loss_limit: [number, number]; // dollars at 1% and 1.5%
-  warnings: string[];
-}
-
-export interface Metrics {
-  trades: number;
-  signals_per_session: number;
-  win_rate: number | null; // percent
-  win_rate_ci: [number, number] | null;
-  avg_r: number | null; // mean net R per trade
-  avg_r_ci: [number, number] | null; // 95%, bootstrapped by session
-  total_r: number;
-  profit_factor: number | null;
-  payoff_ratio: number | null; // avg win / avg loss = realised reward/risk
-  max_drawdown_r: number;
-  avg_mfe_r: number | null;
-  avg_mae_r: number | null;
-}
-export interface Split {
-  all: Metrics;
-  in_sample: Metrics;
-  out_of_sample: Metrics;
-}
-export interface BacktestParams {
-  sessions: number; // 5-250
-  max_symbols: number; // 10-2000
-  strategies: Strategy[];
-  slippage_bps: number;
-  commission_per_share: number;
-  target_r: number;
-  oos_fraction: number; // 0.2-0.6
-  include_delisted: boolean;
-  seed: number;
-}
-export interface BacktestTrade {
-  symbol: string;
-  strategy: Strategy;
-  signal: string;
-  direction: Direction;
-  signal_at: string;
-  entry_at: string;
-  exit_at: string;
-  entry: number;
-  stop: number;
-  target: number;
-  exit: number;
-  exit_reason: "target" | "stop" | "time";
-  r: number;
-  mfe_r: number;
-  mae_r: number;
-}
-export interface BacktestResult {
-  first_session: string;
-  last_session: string;
-  oos_start: string;
-  sessions: number;
-  symbols: number;
-  overall: Split;
-  by_strategy: Partial<Record<Strategy, Split>>;
-  by_time: { bucket: string; metrics: Metrics }[]; // "09:30-10:00" ...
-  by_signal: { signal: string; strategy: Strategy; metrics: Metrics }[];
-  equity: { date: string; cum_r: number; out_of_sample: boolean }[];
-  trades: BacktestTrade[]; // most recent 200
-  verdict: { level: "insufficient" | "negative" | "inconclusive" | "positive"; text: string };
-  caveats: string[];
-}
-export interface BacktestRun {
-  id: number;
-  created_at: string;
-  status: "queued" | "running" | "done" | "error";
-  progress: string | null;
-  params: BacktestParams;
-  error: string | null;
-  simulated: boolean; // ran against simulated data
-  result: BacktestResult | null; // null in list responses
-}
-
 /** Server -> client messages on /ws */
 export type ServerMessage =
   | { type: "status"; data: Status }
@@ -451,11 +351,6 @@ export type ClientMessage = { action: "focus"; symbol: string | null };
  *  PUT    /api/alerts/config               AlertConfig -> AlertConfig
  *  GET    /api/settings                    SettingField[]
  *  PUT    /api/settings                    {[key]: value} -> SettingField[]
- *  GET    /api/risk/defaults               RiskDefaults
- *  POST   /api/risk/position-size          PositionRequest -> PositionResult
- *  GET    /api/backtests                   BacktestRun[] newest first, result=null
- *  POST   /api/backtests                   BacktestParams -> BacktestRun (one at a time; 409 if running)
- *  GET    /api/backtests/{id}              BacktestRun
  */
 
 /** A swing setup on daily bars (scanner/swing.py). Prices are from the last completed session. */
